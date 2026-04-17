@@ -4,8 +4,8 @@
             <div class="flex items-center">
                 {{-- LOGO --}}
                 <div class="flex-shrink-0 flex items-center">
-                    <i class="fas fa-warehouse text-2xl mr-2"></i>
-                    <span class="text-xl font-bold">Warehouse Inventory</span>
+                    <i class="fas fa-prescription-bottle-alt text-2xl mr-2"></i>
+                    <span class="text-xl font-bold">SIAP - Apotek</span>
                 </div>
 
                 {{-- DESKTOP MENU (Tengah - Hanya Tampil di Laptop) --}}
@@ -15,13 +15,13 @@
                             class="border-transparent hover:border-blue-300 hover:text-blue-100 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium {{ request()->routeIs('dashboard') ? 'border-blue-500 text-white' : 'text-blue-100' }}">
                             Dashboard
                         </a>
-                        <a href="{{ route('items.index') }}"
-                            class="border-transparent hover:border-blue-300 hover:text-blue-100 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium {{ request()->routeIs('items.*') ? 'border-blue-500 text-white' : 'text-blue-100' }}">
-                            Items
+                        <a href="{{ route('obat.index') }}"
+                            class="border-transparent hover:border-blue-300 hover:text-blue-100 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium {{ request()->routeIs('obat.*') ? 'border-blue-500 text-white' : 'text-blue-100' }}">
+                            Stok Obat
                         </a>
-                        <a href="{{ route('item-requests.index') }}"
-                            class="border-transparent hover:border-blue-300 hover:text-blue-100 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium {{ request()->routeIs('item-requests.*') ? 'border-blue-500 text-white' : 'text-blue-100' }}">
-                            Requests
+                        <a href="{{ route('permintaan-obat.index') }}"
+                            class="border-transparent hover:border-blue-300 hover:text-blue-100 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium {{ request()->routeIs('permintaan-obat.*') ? 'border-blue-500 text-white' : 'text-blue-100' }}">
+                            Permintaan Obat
                         </a>
                         @if (auth()->user()->isAdmin())
                             <a href="{{ route('transactions.index') }}"
@@ -36,13 +36,13 @@
                                 class="border-transparent hover:border-blue-300 hover:text-blue-100 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium {{ request()->routeIs('admin.pharmacare.customers') ? 'border-blue-500 text-white' : 'text-blue-100' }}">
                                 Manajemen Pelanggan
                             </a>
-                            <a href="{{ route('categories.index') }}"
-                                class="border-transparent hover:border-blue-300 hover:text-blue-100 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium {{ request()->routeIs('categories.*') ? 'border-blue-500 text-white' : 'text-blue-100' }}">
-                                Kategori Produk
+                            <a href="{{ route('kategori.index') }}"
+                                class="border-transparent hover:border-blue-300 hover:text-blue-100 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium {{ request()->routeIs('kategori.*') ? 'border-blue-500 text-white' : 'text-blue-100' }}">
+                                Kategori Obat
                             </a>
-                            <a href="{{ route('units.index') }}"
-                                class="border-transparent hover:border-blue-300 hover:text-blue-100 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium {{ request()->routeIs('units.*') ? 'border-blue-500 text-white' : 'text-blue-100' }}">
-                                Satuan Ukur
+                            <a href="{{ route('satuan.index') }}"
+                                class="border-transparent hover:border-blue-300 hover:text-blue-100 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium {{ request()->routeIs('satuan.*') ? 'border-blue-500 text-white' : 'text-blue-100' }}">
+                                Satuan
                             </a>
                             <a href="{{ route('reports.stock') }}"
                                 class="border-transparent hover:border-blue-300 hover:text-blue-100 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium {{ request()->routeIs('reports.*') ? 'border-blue-500 text-white' : 'text-blue-100' }}">
@@ -133,10 +133,10 @@
         <div class="pt-2 pb-3 space-y-1">
             <a href="{{ route('dashboard') }}"
                 class="block px-3 py-2 rounded-md text-base font-medium {{ request()->routeIs('dashboard') ? 'bg-blue-700 text-white' : 'text-blue-200 hover:text-white hover:bg-blue-700' }}">Dashboard</a>
-            <a href="{{ route('items.index') }}"
-                class="block px-3 py-2 rounded-md text-base font-medium {{ request()->routeIs('items.*') ? 'bg-blue-700 text-white' : 'text-blue-200 hover:text-white hover:bg-blue-700' }}">Items</a>
-            <a href="{{ route('item-requests.index') }}"
-                class="block px-3 py-2 rounded-md text-base font-medium {{ request()->routeIs('item-requests.*') ? 'bg-blue-700 text-white' : 'text-blue-200 hover:text-white hover:bg-blue-700' }}">Requests</a>
+            <a href="{{ route('obat.index') }}"
+                class="block px-3 py-2 rounded-md text-base font-medium {{ request()->routeIs('obat.*') ? 'bg-blue-700 text-white' : 'text-blue-200 hover:text-white hover:bg-blue-700' }}">Stok Obat</a>
+            <a href="{{ route('permintaan-obat.index') }}"
+                class="block px-3 py-2 rounded-md text-base font-medium {{ request()->routeIs('permintaan-obat.*') ? 'bg-blue-700 text-white' : 'text-blue-200 hover:text-white hover:bg-blue-700' }}">Permintaan Obat</a>
             
             @if (auth()->check() && auth()->user()->isAdmin())
                 <a href="{{ route('transactions.index') }}"
@@ -145,10 +145,10 @@
                     class="block px-3 py-2 rounded-md text-base font-medium {{ request()->routeIs('users.*') ? 'bg-blue-700 text-white' : 'text-blue-200 hover:text-white hover:bg-blue-700' }}">Manajemen Staff</a>
                 <a href="{{ route('admin.pharmacare.customers') }}"
                     class="block px-3 py-2 rounded-md text-base font-medium {{ request()->routeIs('admin.pharmacare.customers') ? 'bg-blue-700 text-white' : 'text-blue-200 hover:text-white hover:bg-blue-700' }}">Manajemen Pelanggan</a>
-                <a href="{{ route('categories.index') }}"
-                    class="block px-3 py-2 rounded-md text-base font-medium {{ request()->routeIs('categories.*') ? 'bg-blue-700 text-white' : 'text-blue-200 hover:text-white hover:bg-blue-700' }}">Kategori Produk</a>
-                <a href="{{ route('units.index') }}"
-                    class="block px-3 py-2 rounded-md text-base font-medium {{ request()->routeIs('units.*') ? 'bg-blue-700 text-white' : 'text-blue-200 hover:text-white hover:bg-blue-700' }}">Satuan Ukur</a>
+                <a href="{{ route('kategori.index') }}"
+                    class="block px-3 py-2 rounded-md text-base font-medium {{ request()->routeIs('kategori.*') ? 'bg-blue-700 text-white' : 'text-blue-200 hover:text-white hover:bg-blue-700' }}">Kategori Obat</a>
+                <a href="{{ route('satuan.index') }}"
+                    class="block px-3 py-2 rounded-md text-base font-medium {{ request()->routeIs('satuan.*') ? 'bg-blue-700 text-white' : 'text-blue-200 hover:text-white hover:bg-blue-700' }}">Satuan</a>
                 <a href="{{ route('reports.stock') }}"
                     class="block px-3 py-2 rounded-md text-base font-medium {{ request()->routeIs('reports.*') ? 'bg-blue-700 text-white' : 'text-blue-200 hover:text-white hover:bg-blue-700' }}">Laporan</a>
                 <a href="{{ route('admin.pharmacare.index') }}"

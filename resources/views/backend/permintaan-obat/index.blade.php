@@ -7,7 +7,7 @@
         <h1 class="text-2xl font-bold text-gray-900">Manajemen Permintaan Obat</h1>
         <div class="flex flex-col sm:flex-row sm:items-center gap-3 mt-4 md:mt-0">
             @if (auth()->user()->isStaff())
-                <a href="{{ route('item-requests.create') }}"
+                <a href="{{ route('permintaan-obat.create') }}"
                     class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-all">
                     <i class="fas fa-plus mr-2"></i> Permintaan Baru
                 </a>
@@ -62,18 +62,18 @@
                     </tr>
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200">
-                    @forelse($requests as $request)
+                    @forelse($permintaanList as $permintaan)
                         <tr class="hover:bg-gray-50">
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                                {{ $request->item->name }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $request->quantity }}
-                                {{ $request->item->unit->symbol }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $request->user->name }}</td>
+                                {{ $permintaan->obat->name }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $permintaan->quantity }}
+                                {{ $permintaan->obat->satuan->symbol }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $permintaan->user->name }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                @if ($request->status === 'pending')
+                                @if ($permintaan->status === 'pending')
                                     <span
                                         class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">Tertunda</span>
-                                @elseif($request->status === 'approved')
+                                @elseif($permintaan->status === 'approved')
                                     <span
                                         class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">Disetujui</span>
                                 @else
@@ -82,28 +82,28 @@
                                 @endif
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                {{ $request->created_at->format('d M Y') }}</td>
+                                {{ $permintaan->created_at->format('d M Y') }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                 <div class="flex space-x-2">
                                     <button type="button" 
                                         onclick="openDetailModal(this)"
-                                        data-id="{{ $request->id }}"
-                                        data-item-name="{{ $request->item->name }}"
-                                        data-size="{{ $request->size ?? '-' }}"
-                                        data-quantity="{{ $request->quantity }}"
-                                        data-unit="{{ $request->item->unit->symbol }}"
-                                        data-requester="{{ $request->user->name }}"
-                                        data-date="{{ $request->created_at->format('d M Y H:i') }}"
-                                        data-status="{{ $request->status }}"
-                                        data-reason="{{ $request->reason }}"
-                                        data-processed-by="{{ $request->processedBy->name ?? '-' }}"
-                                        data-processed-at="{{ $request->processed_at ? $request->processed_at->format('d M Y H:i') : '-' }}"
-                                        data-rejection-reason="{{ $request->rejection_reason ?? '-' }}"
+                                        data-id="{{ $permintaan->id }}"
+                                        data-item-name="{{ $permintaan->obat->name }}"
+                                        data-batch="{{ $permintaan->batchObat ? $permintaan->batchObat->batch_number . ' | Exp: ' . \Carbon\Carbon::parse($permintaan->batchObat->expiry_date)->format('d M Y') : '-' }}"
+                                        data-quantity="{{ $permintaan->quantity }}"
+                                        data-unit="{{ $permintaan->obat->satuan->symbol }}"
+                                        data-requester="{{ $permintaan->user->name }}"
+                                        data-date="{{ $permintaan->created_at->format('d M Y H:i') }}"
+                                        data-status="{{ $permintaan->status }}"
+                                        data-reason="{{ $permintaan->reason }}"
+                                        data-processed-by="{{ $permintaan->processedBy->name ?? '-' }}"
+                                        data-processed-at="{{ $permintaan->processed_at ? $permintaan->processed_at->format('d M Y H:i') : '-' }}"
+                                        data-rejection-reason="{{ $permintaan->rejection_reason ?? '-' }}"
                                         class="inline-flex items-center px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
                                         <i class="fas fa-eye mr-1"></i> Detail
                                     </button>
-                                    @if (auth()->user()->isAdmin() && $request->status === 'pending')
-                                        <form action="{{ route('item-requests.approve', $request->id) }}" method="POST"
+                                    @if (auth()->user()->isAdmin() && $permintaan->status === 'pending')
+                                        <form action="{{ route('permintaan-obat.approve', $permintaan->id) }}" method="POST"
                                             class="inline">
                                             @csrf
                                             <button type="submit"
@@ -111,7 +111,7 @@
                                                 <i class="fas fa-check mr-1"></i> Setujui
                                             </button>
                                         </form>
-                                        <button type="button" onclick="openRejectModal({{ $request->id }})"
+                                        <button type="button" onclick="openRejectModal({{ $permintaan->id }})"
                                             class="inline-flex items-center px-3 py-1 border border-red-500 rounded-md text-sm font-medium text-red-700 bg-red-50 hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
                                             <i class="fas fa-times mr-1"></i> Tolak
                                         </button>
@@ -121,16 +121,15 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-4 text-center text-sm text-gray-500">Tidak ada permintaan
-                                ditemukan</td>
+                            <td colspan="6" class="px-6 py-4 text-center text-sm text-gray-500">Tidak ada permintaan ditemukan</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        @if ($requests->hasPages())
+        @if ($permintaanList->hasPages())
             <div class="bg-gray-50 px-4 py-3 border-t border-gray-200 sm:px-6">
-                {{ $requests->links() }}
+                {{ $permintaanList->links() }}
             </div>
         @endif
     </div>
@@ -149,8 +148,7 @@
                         <form id="reject-form" method="POST">
                             @csrf
                             <div class="mb-4">
-                                <label for="rejection_reason" class="block text-sm font-medium text-gray-700">Alasan
-                                    penolakan</label>
+                                <label for="rejection_reason" class="block text-sm font-medium text-gray-700">Alasan penolakan</label>
                                 <textarea name="rejection_reason" id="rejection_reason" rows="3" required
                                     class="mt-1 focus:ring-primary-500 focus:border-primary-500 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md px-3 py-2 border"></textarea>
                             </div>
@@ -199,8 +197,8 @@
                                     <p class="text-sm font-semibold text-gray-900" id="detail-item-name">-</p>
                                 </div>
                                 <div class="bg-gray-50 p-3 rounded-lg">
-                                    <label class="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Ukuran</label>
-                                    <p class="text-sm text-gray-900" id="detail-size">-</p>
+                                    <label class="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">No. Batch / Kadaluwarsa</label>
+                                    <p class="text-sm text-gray-900" id="detail-batch">-</p>
                                 </div>
                                 <div class="bg-gray-50 p-3 rounded-lg">
                                     <label class="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Jumlah</label>
@@ -269,35 +267,32 @@
     <script>
         // Status filter change handler
         document.getElementById('status-filter')?.addEventListener('change', function() {
-            window.location.href = '{{ route('item-requests.index') }}?status=' + this.value;
+            window.location.href = '{{ route('permintaan-obat.index') }}?status=' + this.value;
         });
 
         // Detail Modal Functions
         function openDetailModal(button) {
-            // Ambil data dari button attributes
             const data = {
-                itemName: button.dataset.itemName,
-                size: button.dataset.size,
-                quantity: button.dataset.quantity,
-                unit: button.dataset.unit,
-                requester: button.dataset.requester,
-                date: button.dataset.date,
-                status: button.dataset.status,
-                reason: button.dataset.reason,
-                processedBy: button.dataset.processedBy,
-                processedAt: button.dataset.processedAt,
+                itemName:        button.dataset.itemName,
+                batch:           button.dataset.batch,
+                quantity:        button.dataset.quantity,
+                unit:            button.dataset.unit,
+                requester:       button.dataset.requester,
+                date:            button.dataset.date,
+                status:          button.dataset.status,
+                reason:          button.dataset.reason,
+                processedBy:     button.dataset.processedBy,
+                processedAt:     button.dataset.processedAt,
                 rejectionReason: button.dataset.rejectionReason
             };
 
-            // Isi data ke modal
             document.getElementById('detail-item-name').textContent = data.itemName;
             
-            // Ukuran dengan badge jika ada
-            const sizeElement = document.getElementById('detail-size');
-            if (data.size && data.size !== '-') {
-                sizeElement.innerHTML = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">${data.size}</span>`;
+            const batchElement = document.getElementById('detail-batch');
+            if (data.batch && data.batch !== '-') {
+                batchElement.innerHTML = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-100 text-teal-800"><i class="fas fa-box-open mr-1"></i>${data.batch}</span>`;
             } else {
-                sizeElement.textContent = '-';
+                batchElement.textContent = '-';
             }
             
             document.getElementById('detail-quantity').textContent = `${data.quantity} ${data.unit}`;
@@ -305,7 +300,6 @@
             document.getElementById('detail-date').textContent = data.date;
             document.getElementById('detail-reason').textContent = data.reason;
 
-            // Status dengan badge warna
             const statusElement = document.getElementById('detail-status');
             if (data.status === 'pending') {
                 statusElement.innerHTML = '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800"><i class="fas fa-clock mr-1"></i>Tertunda</span>';
@@ -315,14 +309,12 @@
                 statusElement.innerHTML = '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800"><i class="fas fa-times-circle mr-1"></i>Ditolak</span>';
             }
 
-            // Info pemrosesan (jika sudah diproses)
             const processedInfo = document.getElementById('detail-processed-info');
             if (data.status !== 'pending' && data.processedBy !== '-') {
                 processedInfo.classList.remove('hidden');
                 document.getElementById('detail-processed-by').textContent = data.processedBy;
                 document.getElementById('detail-processed-at').textContent = data.processedAt;
 
-                // Alasan penolakan (jika ditolak)
                 const rejectionSection = document.getElementById('detail-rejection-section');
                 if (data.status === 'rejected' && data.rejectionReason !== '-') {
                     rejectionSection.classList.remove('hidden');
@@ -334,7 +326,6 @@
                 processedInfo.classList.add('hidden');
             }
 
-            // Tampilkan modal
             document.getElementById('detail-modal').classList.remove('hidden');
         }
 
@@ -342,7 +333,6 @@
             document.getElementById('detail-modal').classList.add('hidden');
         }
 
-        // Close modal dengan ESC key
         document.addEventListener('keydown', function(event) {
             if (event.key === 'Escape') {
                 closeDetailModal();
@@ -351,7 +341,7 @@
 
         function openRejectModal(requestId) {
             const form = document.getElementById('reject-form');
-            form.action = `/item-requests/${requestId}/reject`;
+            form.action = `/permintaan-obat/${requestId}/reject`;
             document.getElementById('reject-modal').classList.remove('hidden');
         }
 

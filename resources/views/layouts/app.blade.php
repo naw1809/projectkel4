@@ -144,8 +144,8 @@
             <div class="flex flex-col w-64 bg-white border-r border-gray-200">
                 <div class="flex items-center justify-center h-16 px-4 bg-primary-600 border-b border-primary-700">
                     <div class="flex items-center">
-                        <img src="{{ asset('image/sima1.png') }}" alt="SIMA-APOTEK" class="h-12 w-12 mr-2" />
-                        <span class="text-xl font-black text-primary-600 tracking-widest">SIMA-APOTEK</span>
+                        <img src="{{ asset('image/sima1.png') }}" alt="SIAP-APOTEK" class="h-12 w-12 mr-2" />
+                        <span class="text-xl font-black text-primary-600 tracking-widest uppercase">SIAP-APOTEK</span>
                     </div>
                 </div>
                 <div class="flex flex-col flex-grow overflow-y-auto">
@@ -175,10 +175,10 @@
                                 <i class="fas fa-chart-line mr-3 {{ request()->routeIs('dashboard') ? 'text-white' : 'text-gray-400 group-hover:text-primary-600' }}"></i>
                                 Dashboard
                             </a>
-                            <a href="{{ route('items.index') }}"
-                                class="sidebar-item group flex items-center px-4 py-3 text-sm font-bold rounded-xl transition-all {{ request()->routeIs('items.*') ? 'bg-primary-600 text-white shadow-lg shadow-primary-200' : 'text-gray-500 hover:bg-gray-50 hover:text-primary-600' }}">
-                                <i class="fas fa-pills mr-3 {{ request()->routeIs('items.*') ? 'text-white' : 'text-gray-400 group-hover:text-primary-600' }}"></i>
-                                Obat
+                            <a href="{{ route('obat.index') }}"
+                                class="sidebar-item group flex items-center px-4 py-3 text-sm font-bold rounded-xl transition-all {{ request()->routeIs('obat.*') ? 'bg-primary-600 text-white shadow-lg shadow-primary-200' : 'text-gray-500 hover:bg-gray-50 hover:text-primary-600' }}">
+                                <i class="fas fa-pills mr-3 {{ request()->routeIs('obat.*') ? 'text-white' : 'text-gray-400 group-hover:text-primary-600' }}"></i>
+                                Stok Obat
                             </a>
                             @if (auth()->user()->isAdmin())
                                 <a href="{{ route('transactions.index') }}"
@@ -187,9 +187,9 @@
                                     Mutasi Stok
                                 </a>
                             @endif
-                            <a href="{{ route('item-requests.index') }}"
-                                class="sidebar-item group flex items-center px-4 py-3 text-sm font-bold rounded-xl transition-all {{ request()->routeIs('item-requests.*') ? 'bg-primary-600 text-white shadow-lg shadow-primary-200' : 'text-gray-500 hover:bg-gray-50 hover:text-primary-600' }}">
-                                <i class="fas fa-file-medical mr-3 {{ request()->routeIs('item-requests.*') ? 'text-white' : 'text-gray-400 group-hover:text-primary-600' }}"></i>
+                            <a href="{{ route('permintaan-obat.index') }}"
+                                class="sidebar-item group flex items-center px-4 py-3 text-sm font-bold rounded-xl transition-all {{ request()->routeIs('permintaan-obat.*') ? 'bg-primary-600 text-white shadow-lg shadow-primary-200' : 'text-gray-500 hover:bg-gray-50 hover:text-primary-600' }}">
+                                <i class="fas fa-file-medical mr-3 {{ request()->routeIs('permintaan-obat.*') ? 'text-white' : 'text-gray-400 group-hover:text-primary-600' }}"></i>
                                 Permintaan Obat
                             </a>
 
@@ -218,15 +218,15 @@
                                     <i class="fas fa-history mr-3 {{ request()->routeIs('admin.pharmacare.transaction-logs') ? 'text-white' : 'text-gray-400 group-hover:text-primary-600' }}"></i>
                                     Log Transaksi
                                 </a>
-                                <a href="{{ route('categories.index') }}"
-                                    class="sidebar-item group flex items-center px-4 py-3 text-sm font-bold rounded-xl transition-all {{ request()->routeIs('categories.*') ? 'bg-primary-600 text-white shadow-lg shadow-primary-200' : 'text-gray-500 hover:bg-gray-50 hover:text-primary-600' }}">
-                                    <i class="fas fa-tags mr-3 {{ request()->routeIs('categories.*') ? 'text-white' : 'text-gray-400 group-hover:text-primary-600' }}"></i>
-                                    Kategori Produk
+                                <a href="{{ route('kategori.index') }}"
+                                    class="sidebar-item group flex items-center px-4 py-3 text-sm font-bold rounded-xl transition-all {{ request()->routeIs('kategori.*') ? 'bg-primary-600 text-white shadow-lg shadow-primary-200' : 'text-gray-500 hover:bg-gray-50 hover:text-primary-600' }}">
+                                    <i class="fas fa-tags mr-3 {{ request()->routeIs('kategori.*') ? 'text-white' : 'text-gray-400 group-hover:text-primary-600' }}"></i>
+                                    Kategori Obat
                                 </a>
-                                <a href="{{ route('units.index') }}"
-                                    class="sidebar-item group flex items-center px-4 py-3 text-sm font-bold rounded-xl transition-all {{ request()->routeIs('units.*') ? 'bg-primary-600 text-white shadow-lg shadow-primary-200' : 'text-gray-500 hover:bg-gray-50 hover:text-primary-600' }}">
-                                    <i class="fas fa-balance-scale mr-3 {{ request()->routeIs('units.*') ? 'text-white' : 'text-gray-400 group-hover:text-primary-600' }}"></i>
-                                    Satuan Ukur
+                                <a href="{{ route('satuan.index') }}"
+                                    class="sidebar-item group flex items-center px-4 py-3 text-sm font-bold rounded-xl transition-all {{ request()->routeIs('satuan.*') ? 'bg-primary-600 text-white shadow-lg shadow-primary-200' : 'text-gray-500 hover:bg-gray-50 hover:text-primary-600' }}">
+                                    <i class="fas fa-balance-scale mr-3 {{ request()->routeIs('satuan.*') ? 'text-white' : 'text-gray-400 group-hover:text-primary-600' }}"></i>
+                                    Satuan
                                 </a>
 
                                 <div x-data="{ open: false }" class="space-y-1">
@@ -313,11 +313,11 @@
                             class="fas fa-tachometer-alt mr-4 text-gray-400 group-hover:text-gray-500 {{ request()->routeIs('dashboard') ? 'text-primary-600' : '' }}"></i>
                         Dashboard
                     </a>
-                    <a href="{{ route('items.index') }}" @click="mobileMenuOpen = false"
-                        class="group flex items-center px-4 py-2 text-base font-bold rounded-lg {{ request()->routeIs('items.*') ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-50 hover:text-primary-600' }}">
+                    <a href="{{ route('obat.index') }}" @click="mobileMenuOpen = false"
+                        class="group flex items-center px-4 py-2 text-base font-bold rounded-lg {{ request()->routeIs('obat.*') ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-50 hover:text-primary-600' }}">
                         <i
-                            class="fas fa-pills mr-4 {{ request()->routeIs('items.*') ? 'text-primary-600' : 'text-gray-400 group-hover:text-primary-600' }}"></i>
-                        Obat
+                            class="fas fa-pills mr-4 {{ request()->routeIs('obat.*') ? 'text-primary-600' : 'text-gray-400 group-hover:text-primary-600' }}"></i>
+                        Stok Obat
                     </a>
                     @if (auth()->user()->isAdmin())
                         <a href="{{ route('transactions.index') }}" @click="mobileMenuOpen = false"
@@ -327,11 +327,11 @@
                             Mutasi Stok
                         </a>
                     @endif
-                    <a href="{{ route('item-requests.index') }}" @click="mobileMenuOpen = false"
-                        class="group flex items-center px-2 py-2 text-base font-medium rounded-md {{ request()->routeIs('item-requests.*') ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                    <a href="{{ route('permintaan-obat.index') }}" @click="mobileMenuOpen = false"
+                        class="group flex items-center px-2 py-2 text-base font-medium rounded-md {{ request()->routeIs('permintaan-obat.*') ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                         <i
-                            class="fas fa-clipboard-list mr-4 text-gray-400 group-hover:text-gray-500 {{ request()->routeIs('item-requests.*') ? 'text-primary-600' : '' }}"></i>
-                        Permintaan Barang
+                            class="fas fa-clipboard-list mr-4 text-gray-400 group-hover:text-gray-500 {{ request()->routeIs('permintaan-obat.*') ? 'text-primary-600' : '' }}"></i>
+                        Permintaan Obat
                     </a>
 
                     @if (auth()->user()->isAdmin())
@@ -363,17 +363,18 @@
                                 class="fas fa-history mr-4 text-gray-400 group-hover:text-gray-500 {{ request()->routeIs('admin.pharmacare.transaction-logs') ? 'text-primary-600' : '' }}"></i>
                             Log Transaksi
                         </a>
-                        <a href="{{ route('categories.index') }}" @click="mobileMenuOpen = false"
-                            class="group flex items-center px-2 py-2 text-base font-medium rounded-md {{ request()->routeIs('categories.*') ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                        <a href="{{ route('kategori.index') }}" @click="mobileMenuOpen = false"
+                            class="group flex items-center px-2 py-2 text-base font-medium rounded-md {{ request()->routeIs('kategori.*') ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                             <i
-                                class="fas fa-tags mr-4 text-gray-400 group-hover:text-gray-500 {{ request()->routeIs('categories.*') ? 'text-primary-600' : '' }}"></i>
-                            Kategori
+                                class="fas fa-tags mr-4 text-gray-400 group-hover:text-gray-500 {{ request()->routeIs('kategori.*') ? 'text-primary-600' : '' }}"></i>
+                            Kategori Obat
                         </a>
-                        <a href="{{ route('units.index') }}" @click="mobileMenuOpen = false"
-                            class="group flex items-center px-2 py-2 text-base font-medium rounded-md {{ request()->routeIs('units.*') ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+
+                        <a href="{{ route('satuan.index') }}" @click="mobileMenuOpen = false"
+                            class="group flex items-center px-2 py-2 text-base font-medium rounded-md {{ request()->routeIs('satuan.*') ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
                             <i
-                                class="fas fa-balance-scale mr-4 text-gray-400 group-hover:text-gray-500 {{ request()->routeIs('units.*') ? 'text-primary-600' : '' }}"></i>
-                            Satuan
+                                class="fas fa-balance-scale mr-4 text-gray-400 group-hover:text-gray-500 {{ request()->routeIs('satuan.*') ? 'text-primary-600' : '' }}"></i>
+                            Satuan Obat
                         </a>
 
                         <div x-data="{ open: false }" class="space-y-1">

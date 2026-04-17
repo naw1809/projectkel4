@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Category;
-use App\Models\Item;
-use App\Models\ItemSize;
-use App\Models\Unit;
+use App\Models\Kategori;
+use App\Models\Obat;
+use App\Models\BatchObat;
+use App\Models\Satuan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -13,89 +13,71 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
- * CONTROLLER OBAT & ALKES (SIMA-APOTEK)
+ * CONTROLLER OBAT (SIAP)
  * 
  * Menangani operasi CRUD untuk obat-obatan dan alat kesehatan.
- * Sistem ini mendukung:
- * 1. Data Obat (Nama Generik, Produsen)
- * 2. Manajemen Batch (Nomor Batch, Tanggal Kadaluwarsa)
- * 3. Inventaris Terpusat
  */
-class ItemController extends Controller
+class ObatController extends Controller
 {
     /**
-     * FUNGSI INDEX: Menampilkan daftar semua barang dengan fitur pencarian
+     * FUNGSI INDEX: Menampilkan daftar semua obat dengan fitur pencarian
      * 
      * @param Request $request - Request yang mungkin berisi parameter search
      * @return View
      */
     public function index(Request $request): View
     {
-        // EAGER LOADING: Muat relasi category, unit, dan sizes sekaligus
-        // Ini mencegah N+1 query problem dan meningkatkan performa
-        $query = Item::with(['category', 'unit', 'sizes']);
+        // EAGER LOADING: Muat relasi kategori, satuan, dan batches sekaligus
+        $query = Obat::with(['kategori', 'satuan', 'batches']);
 
-        // FITUR PENCARIAN: Jika ada parameter search
+        // FITUR PENCARIAN
         if ($request->has('search')) {
             $search = $request->search;
 
-            // Cari di kolom name, code, generic_name, atau manufacturer
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%$search%")
                     ->orWhere('code', 'like', "%$search%")
                     ->orWhere('generic_name', 'like', "%$search%")
                     ->orWhere('manufacturer', 'like', "%$search%");
             })
-                // ATAU cari di nama kategori (relasi)
-                ->orWhereHas('category', function ($q) use ($search) {
+                ->orWhereHas('kategori', function ($q) use ($search) {
                     $q->where('name', 'like', "%$search%");
                 });
         }
 
-        // Pagination 10 item per halaman
-        $items = $query->paginate(10);
+        $obatList = $query->paginate(10);
 
-        return view('backend.items.index', compact('items'));
+        return view('backend.obat.index', compact('obatList'));
     }
 
     /**
-     * FUNGSI CREATE: Menampilkan form untuk membuat barang baru
+     * FUNGSI CREATE: Menampilkan form untuk membuat obat baru
      * 
      * @return View
      */
     public function create(): View
     {
-        // Ambil semua kategori dan satuan untuk dropdown di form
-        $categories = Category::all();
-        $units = Unit::all();
+        $kategoriList = Kategori::all();
+        $satuanList = Satuan::all();
 
-        return view('backend.items.create', compact('categories', 'units'));
+        return view('backend.obat.create', compact('kategoriList', 'satuanList'));
     }
 
     /**
-     * FUNGSI STORE: Menyimpan barang baru beserta varian ukurannya
+     * FUNGSI STORE: Menyimpan obat baru beserta batch-nya
      * 
-     * Proses yang dilakukan:
-     * 1. Validasi input
-     * 2. Hitung total stok dari semua varian ukuran
-     * 3. Simpan data barang utama
-     * 4. Simpan setiap varian ukuran ke tabel item_sizes
-     * 
-     * Menggunakan database transaction untuk memastikan data konsisten
-     * 
-     * @param Request $request - Request yang berisi data barang dan varian
+     * @param Request $request
      * @return RedirectResponse
      */
     public function store(Request $request): RedirectResponse
     {
-        // VALIDASI INPUT PHARMACY
         $request->validate([
-            'code' => 'required|string|max:50|unique:items',
+            'code' => 'required|string|max:50|unique:obat',
             'name' => 'required|string|max:255',
             'generic_name' => 'nullable|string|max:255',
             'manufacturer' => 'nullable|string|max:255',
-            'category_id' => 'required|exists:categories,id',
-            'unit_id' => 'required|exists:units,id',
+            'kategori_id' => 'required|exists:kategori,id',
+            'satuan_id' => 'required|exists:satuan,id',
             'price' => 'required|numeric|min:0',
             'description' => 'nullable|string',
             'batch_numbers' => 'nullable|array',
@@ -115,26 +97,24 @@ class ItemController extends Controller
                 $batchSummary = implode(', ', $request->batch_numbers);
             }
 
-            // SIMPAN DATA OBAT UTAMA
-            $item = Item::create([
+            $obat = Obat::create([
                 'code' => $request->code,
                 'name' => $request->name,
                 'generic_name' => $request->generic_name,
                 'manufacturer' => $request->manufacturer,
-                'category_id' => $request->category_id,
-                'unit_id' => $request->unit_id,
+                'kategori_id' => $request->kategori_id,
+                'satuan_id' => $request->satuan_id,
                 'price' => $request->price,
                 'description' => $request->description,
                 'stock' => $totalStock,
                 'size' => $batchSummary,
             ]);
 
-            // SIMPAN DATA BATCH
             if ($request->has('batch_numbers')) {
                 foreach ($request->batch_numbers as $index => $batchNum) {
                     if (!empty($batchNum)) {
-                        ItemSize::create([
-                            'item_id' => $item->id,
+                        BatchObat::create([
+                            'obat_id' => $obat->id,
                             'batch_number' => $batchNum,
                             'expiry_date' => $request->expiry_dates[$index],
                             'stock' => $request->stocks[$index] ?? 0,
@@ -144,72 +124,59 @@ class ItemController extends Controller
             }
         });
 
-        // Clear Store Cache for all pages
+        // Clear Store Cache
         for ($i = 1; $i <= 5; $i++) {
             Cache::forget('store_catalog_page_' . $i);
         }
 
         return redirect()
-            ->route('items.index')
-            ->with('success', 'Obat/Alkes berhasil ditambahkan.');
+            ->route('obat.index')
+            ->with('success', 'Obat berhasil ditambahkan.');
     }
 
     /**
-     * FUNGSI SHOW: Menampilkan detail barang beserta varian ukurannya
+     * FUNGSI SHOW: Menampilkan detail obat
      * 
-     * @param Item $item - Barang yang akan ditampilkan (auto-binding)
+     * @param Obat $obat
      * @return View
      */
-    public function show(Item $item): View
+    public function show(Obat $obat): View
     {
-        // Load relasi sizes untuk menampilkan detail setiap ukuran
-        $item->load('sizes');
-
-        return view('backend.items.show', compact('item'));
+        $obat->load('batches');
+        return view('backend.obat.show', compact('obat'));
     }
 
     /**
-     * FUNGSI EDIT: Menampilkan form untuk mengedit barang
+     * FUNGSI EDIT: Menampilkan form edit
      * 
-     * @param Item $item - Barang yang akan diedit
+     * @param Obat $obat
      * @return View
      */
-    public function edit(Item $item): View
+    public function edit(Obat $obat): View
     {
-        // Ambil data untuk dropdown
-        $categories = Category::all();
-        $units = Unit::all();
+        $kategoriList = Kategori::all();
+        $satuanList = Satuan::all();
+        $obat->load('batches');
 
-        // Load varian ukuran yang sudah ada
-        $item->load('sizes');
-
-        return view('backend.items.edit', compact('item', 'categories', 'units'));
+        return view('backend.obat.edit', compact('obat', 'kategoriList', 'satuanList'));
     }
 
     /**
-     * FUNGSI UPDATE: Memperbarui data barang dan varian ukurannya
+     * FUNGSI UPDATE: Memperbarui data obat
      * 
-     * Proses yang dilakukan:
-     * 1. Validasi input
-     * 2. Hitung ulang total stok dari varian baru
-     * 3. Update data barang utama
-     * 4. Hapus semua varian lama
-     * 5. Simpan varian baru
-     * 
-     * @param Request $request - Request yang berisi data update
-     * @param Item $item - Barang yang akan diupdate
+     * @param Request $request
+     * @param Obat $obat
      * @return RedirectResponse
      */
-    public function update(Request $request, Item $item): RedirectResponse
+    public function update(Request $request, Obat $obat): RedirectResponse
     {
-        // VALIDASI UPDATE PHARMACY
         $request->validate([
-            'code' => 'required|string|max:50|unique:items,code,' . $item->id,
+            'code' => 'required|string|max:50|unique:obat,code,' . $obat->id,
             'name' => 'required|string|max:255',
             'generic_name' => 'nullable|string|max:255',
             'manufacturer' => 'nullable|string|max:255',
-            'category_id' => 'required|exists:categories,id',
-            'unit_id' => 'required|exists:units,id',
+            'kategori_id' => 'required|exists:kategori,id',
+            'satuan_id' => 'required|exists:satuan,id',
             'price' => 'required|numeric|min:0',
             'description' => 'nullable|string',
             'batch_numbers' => 'nullable|array',
@@ -217,7 +184,7 @@ class ItemController extends Controller
             'stocks' => 'nullable|array',
         ]);
 
-        DB::transaction(function () use ($request, $item) {
+        DB::transaction(function () use ($request, $obat) {
             $totalStock = 0;
             $batchSummary = null;
 
@@ -226,28 +193,26 @@ class ItemController extends Controller
                 $batchSummary = implode(', ', $request->batch_numbers);
             }
 
-            // UPDATE DATA OBAT UTAMA
-            $item->update([
+            $obat->update([
                 'code' => $request->code,
                 'name' => $request->name,
                 'generic_name' => $request->generic_name,
                 'manufacturer' => $request->manufacturer,
-                'category_id' => $request->category_id,
-                'unit_id' => $request->unit_id,
+                'kategori_id' => $request->kategori_id,
+                'satuan_id' => $request->satuan_id,
                 'price' => $request->price,
                 'description' => $request->description,
                 'stock' => $totalStock,
                 'size' => $batchSummary,
             ]);
 
-            // RESET DAN SIMPAN ULANG BATCH
-            $item->sizes()->delete();
+            $obat->batches()->delete();
 
             if ($request->has('batch_numbers')) {
                 foreach ($request->batch_numbers as $index => $batchNum) {
                     if (!empty($batchNum)) {
-                        ItemSize::create([
-                            'item_id' => $item->id,
+                        BatchObat::create([
+                            'obat_id' => $obat->id,
                             'batch_number' => $batchNum,
                             'expiry_date' => $request->expiry_dates[$index],
                             'stock' => $request->stocks[$index] ?? 0,
@@ -257,39 +222,34 @@ class ItemController extends Controller
             }
         });
 
-        // Clear Store Cache for all pages and this specific item
+        // Clear Store Cache
         for ($i = 1; $i <= 5; $i++) {
             Cache::forget('store_catalog_page_' . $i);
         }
-        Cache::forget('store_item_' . $item->id);
+        Cache::forget('store_item_' . $obat->id);
 
         return redirect()
-            ->route('items.index')
-            ->with('success', 'Obat/Alkes berhasil diperbarui.');
+            ->route('obat.index')
+            ->with('success', 'Obat berhasil diperbarui.');
     }
 
     /**
-     * FUNGSI DESTROY: Menghapus barang dari database
+     * FUNGSI DESTROY: Menghapus obat
      * 
-     * CATATAN: Varian ukuran akan terhapus otomatis karena foreign key cascade
-     * 
-     * @param Item $item - Barang yang akan dihapus
+     * @param Obat $obat
      * @return RedirectResponse
      */
-    public function destroy(Item $item): RedirectResponse
+    public function destroy(Obat $obat): RedirectResponse
     {
-        // Hapus barang (varian ukuran akan terhapus otomatis)
-        $item->delete();
+        $obat->delete();
 
-        // Clear Store Cache for all pages and this specific item
         for ($i = 1; $i <= 5; $i++) {
             Cache::forget('store_catalog_page_' . $i);
         }
-        Cache::forget('store_item_' . $item->id);
+        Cache::forget('store_item_' . $obat->id);
 
-        // Redirect ke halaman daftar barang dengan pesan sukses
         return redirect()
-            ->route('items.index')
-            ->with('success', 'Barang berhasil dihapus.');
+            ->route('obat.index')
+            ->with('success', 'Obat berhasil dihapus.');
     }
 }

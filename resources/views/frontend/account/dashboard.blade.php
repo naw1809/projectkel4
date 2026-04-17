@@ -189,15 +189,15 @@
                             @php
                                 $hasPrescription = !empty($order->prescription_path) || $user->is_prescription_approved;
                                 $reqPres = false;
-                                foreach($order->items as $it) { if($it->item && $it->item->requires_prescription) { $reqPres = true; break; } }
+                                foreach($order->items as $it) { if($it->obat && $it->obat->requires_prescription) { $reqPres = true; break; } }
                                 $orderItemsJson = [];
                                 foreach($order->items as $oi) {
                                     $orderItemsJson[] = [
-                                        'name'     => $oi->item->name ?? 'Item Dihapus',
+                                        'name'     => $oi->obat->name ?? 'Obat Dihapus',
                                         'qty'      => $oi->quantity,
                                         'price'    => $oi->price,
                                         'subtotal' => $oi->sub_total,
-                                        'image'    => $oi->item->image_path ?? null,
+                                        'image'    => $oi->obat->image_path ?? null,
                                     ];
                                 }
                             @endphp
@@ -247,8 +247,8 @@
                         @foreach($subscriptions as $sub)
                         <div style="background: #fdfdfd; border: 1px solid #edf2f7; border-radius: 16px; padding: 20px; display: flex; align-items: center; gap: 20px;">
                             <div style="width: 80px; height: 80px; background: white; border: 1px solid #eee; border-radius: 12px; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0;">
-                                @if($sub->item->image_path)
-                                    <img src="{{ asset($sub->item->image_path) }}" style="width: 100%; height: 100%; object-fit: contain;">
+                                @if($sub->obat->image_path)
+                                    <img src="{{ asset($sub->obat->image_path) }}" style="width: 100%; height: 100%; object-fit: contain;">
                                 @else
                                     <span style="font-size: 2rem;">💊</span>
                                 @endif
@@ -256,7 +256,7 @@
                             <div style="flex: 1;">
                                 <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                                     <div>
-                                        <h4 style="font-size: 1.1rem; color: #1e293b; margin-bottom: 4px;">{{ $sub->item->name }}</h4>
+                                        <h4 style="font-size: 1.1rem; color: #1e293b; margin-bottom: 4px;">{{ $sub->obat->name }}</h4>
                                         <div style="color: #64748b; font-size: 0.85rem;">Interval: <strong>Setiap {{ $sub->interval_days }} Hari</strong></div>
                                     </div>
                                     <div style="text-align: right;">
@@ -463,11 +463,11 @@
             $mapItems = [];
             foreach($order->items as $oi) {
                 $mapItems[] = [
-                    'name'     => $oi->item->name ?? 'Item Dihapus',
+                    'name'     => $oi->obat->name ?? 'Obat Dihapus',
                     'qty'      => $oi->quantity,
                     'price'    => $oi->price,
                     'subtotal' => $oi->sub_total,
-                    'image'    => $oi->item->image_path ?? null,
+                    'image'    => $oi->obat->image_path ?? null,
                 ];
             }
             $orderData = [
@@ -506,11 +506,11 @@
             'grand_total'     => $justPaidOrder->grand_total,
             'status'          => $justPaidOrder->order_status,
             'items'           => collect($justPaidOrder->items)->map(fn($oi) => [
-                'name'     => $oi->item->name ?? 'Item Dihapus',
+                'name'     => $oi->obat->name ?? 'Obat Dihapus',
                 'qty'      => $oi->quantity,
                 'price'    => $oi->price,
                 'subtotal' => $oi->sub_total,
-                'image'    => $oi->item->image_path ?? null,
+                'image'    => $oi->obat->image_path ?? null,
             ])->toArray(),
         ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!},
         @endif

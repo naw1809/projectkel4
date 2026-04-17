@@ -11,7 +11,7 @@ class Subscription extends Model
 
     protected $fillable = [
         'user_id',
-        'item_id',
+        'obat_id',
         'quantity',
         'interval_days',
         'discount_percentage',
@@ -24,8 +24,8 @@ class Subscription extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function item()
+    public function obat()
     {
-        return $this->belongsTo(Item::class);
+        return $this->belongsTo(Obat::class, 'obat_id');
     }
 }

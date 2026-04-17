@@ -181,10 +181,10 @@
                                 <i class="fas fa-chart-line mr-3"></i>
                                 Dashboard
                             </a>
-                            <a href="{{ route('items.index') }}"
-                                class="sidebar-item group flex items-center px-4 py-3 text-sm font-bold rounded-xl transition-all {{ request()->routeIs('items.*') ? 'sidebar-item active' : 'text-gray-500 hover:bg-gray-50 hover:text-primary-600' }}">
+                            <a href="{{ route('obat.index') }}"
+                                class="sidebar-item group flex items-center px-4 py-3 text-sm font-bold rounded-xl transition-all {{ request()->routeIs('obat.*') ? 'sidebar-item active' : 'text-gray-500 hover:bg-gray-50 hover:text-primary-600' }}">
                                 <i class="fas fa-pills mr-3"></i>
-                                Obat
+                                Stok Obat
                             </a>
                             @if (auth()->user()->isAdmin())
                                 <a href="{{ route('transactions.index') }}"
@@ -193,8 +193,8 @@
                                     Mutasi Stok
                                 </a>
                             @endif
-                            <a href="{{ route('item-requests.index') }}"
-                                class="sidebar-item group flex items-center px-4 py-3 text-sm font-bold rounded-xl transition-all {{ request()->routeIs('item-requests.*') ? 'sidebar-item active' : 'text-gray-500 hover:bg-gray-50 hover:text-primary-600' }}">
+                            <a href="{{ route('permintaan-obat.index') }}"
+                                class="sidebar-item group flex items-center px-4 py-3 text-sm font-bold rounded-xl transition-all {{ request()->routeIs('permintaan-obat.*') ? 'sidebar-item active' : 'text-gray-500 hover:bg-gray-50 hover:text-primary-600' }}">
                                 <i class="fas fa-file-medical mr-3"></i>
                                 Permintaan Obat
                             </a>
@@ -227,15 +227,15 @@
                                     <i class="fas fa-users-cog mr-3"></i>
                                     User Staff
                                 </a>
-                                <a href="{{ route('categories.index') }}"
-                                    class="sidebar-item group flex items-center px-4 py-3 text-sm font-bold rounded-xl transition-all {{ request()->routeIs('categories.*') ? 'sidebar-item active' : 'text-gray-500 hover:bg-gray-50 hover:text-primary-600' }}">
+                                <a href="{{ route('kategori.index') }}"
+                                    class="sidebar-item group flex items-center px-4 py-3 text-sm font-bold rounded-xl transition-all {{ request()->routeIs('kategori.*') ? 'sidebar-item active' : 'text-gray-500 hover:bg-gray-50 hover:text-primary-600' }}">
                                     <i class="fas fa-tags mr-3"></i>
                                     Kategori
                                 </a>
-                                <a href="{{ route('units.index') }}"
-                                    class="sidebar-item group flex items-center px-4 py-3 text-sm font-bold rounded-xl transition-all {{ request()->routeIs('units.*') ? 'sidebar-item active' : 'text-gray-500 hover:bg-gray-50 hover:text-primary-600' }}">
+                                <a href="{{ route('satuan.index') }}"
+                                    class="sidebar-item group flex items-center px-4 py-3 text-sm font-bold rounded-xl transition-all {{ request()->routeIs('satuan.*') ? 'sidebar-item active' : 'text-gray-500 hover:bg-gray-50 hover:text-primary-600' }}">
                                     <i class="fas fa-balance-scale mr-3"></i>
-                                    Satuan Ukur
+                                    Satuan
                                 </a>
 
                                 <div x-data="{ open: false }" class="space-y-1">

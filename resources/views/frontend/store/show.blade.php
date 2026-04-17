@@ -266,8 +266,8 @@
                 {{ isset($item) && $item->requires_prescription ? 'Obat Keras (Wajib Resep)' : 'Obat Bebas' }}
             </div>
 
-            <h1 class="product-title">{{ $item->name ?? 'Dummy Product' }}</h1>
-            <p class="product-variant">{{ $item->unit->name ?? 'Dus Kapsul' }}</p>
+            <h1 class="product-title">{{ $item->name ?? 'Detail Obat' }}</h1>
+            <p class="product-variant">{{ $item->satuan->name ?? 'Kemasan' }}</p>
 
             <div class="rating">
                 ★★★★☆ <span>4.8 (120 Ulasan)</span>

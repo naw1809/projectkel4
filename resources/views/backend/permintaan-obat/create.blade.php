@@ -6,7 +6,7 @@
     <div class="flex items-center justify-between">
         <h1 class="text-2xl font-bold text-gray-900">Buat Permintaan Barang Baru</h1>
         <div>
-            <a href="{{ route('item-requests.index') }}"
+            <a href="{{ route('permintaan-obat.index') }}"
                 class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
                 <i class="fas fa-arrow-left mr-2"></i> Kembali
             </a>
@@ -17,39 +17,39 @@
 @section('content')
     <div class="bg-white rounded-lg shadow-md overflow-hidden">
         <div class="p-6">
-            <form action="{{ route('item-requests.store') }}" method="POST">
+            <form action="{{ route('permintaan-obat.store') }}" method="POST">
                 @csrf
                 <div class="space-y-6">
-                    {{-- Pilih Barang --}}
+                    {{-- Pilih Obat --}}
                     <div>
-                        <label for="item_id" class="block text-sm font-medium text-gray-700 mb-1">Barang</label>
-                        <select name="item_id" id="item_id" required
+                        <label for="obat_id" class="block text-sm font-medium text-gray-700 mb-1">Obat</label>
+                        <select name="obat_id" id="obat_id" required
                             class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
-                            <option value="">Pilih Barang</option>
-                            @foreach ($items as $item)
-                                <option value="{{ $item->id }}" 
-                                    data-total-stock="{{ $item->stock }}"
-                                    data-has-sizes="{{ $item->sizes->count() > 0 }}"
-                                    data-sizes='@json($item->sizes)'
-                                    {{ old('item_id') == $item->id ? 'selected' : '' }}>
-                                    {{ $item->name }}
+                            <option value="">Pilih Obat</option>
+                            @foreach ($obatList as $obat)
+                                <option value="{{ $obat->id }}" 
+                                    data-total-stock="{{ $obat->stock }}"
+                                    data-has-batches="{{ $obat->batches->count() > 0 }}"
+                                    data-batches='@json($obat->batches)'
+                                    {{ old('obat_id') == $obat->id ? 'selected' : '' }}>
+                                    {{ $obat->name }}
                                 </option>
                             @endforeach
                         </select>
-                        @error('item_id')
+                        @error('obat_id')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror
                     </div>
 
-                    {{-- Pilih Ukuran (Dinamis) --}}
-                    <div id="size-container" class="hidden">
-                        <label for="size" class="block text-sm font-medium text-gray-700 mb-1">Ukuran</label>
-                        <select name="size" id="size" 
+                    {{-- Pilih Batch Obat (Dinamis) --}}
+                    <div id="batch-container" class="hidden">
+                        <label for="batch_obat_id" class="block text-sm font-medium text-gray-700 mb-1">Batch Obat</label>
+                        <select name="batch_obat_id" id="batch_obat_id"
                             class="mt-1 block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
-                            <option value="">Pilih Ukuran</option>
+                            <option value="">Pilih Batch</option>
                             {{-- Option diisi via JS --}}
                         </select>
-                        @error('size')
+                        @error('batch_obat_id')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror
                     </div>
@@ -92,53 +92,54 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const itemSelect = document.getElementById('item_id');
-            const sizeSelect = document.getElementById('size');
-            const sizeContainer = document.getElementById('size-container');
-            const quantityInput = document.getElementById('quantity');
-            const stockDisplay = document.getElementById('available-stock');
-            const submitBtn = document.getElementById('submit-btn');
+            const obatSelect     = document.getElementById('obat_id');
+            const batchSelect    = document.getElementById('batch_obat_id');
+            const batchContainer = document.getElementById('batch-container');
+            const quantityInput  = document.getElementById('quantity');
+            const stockDisplay   = document.getElementById('available-stock');
+            const submitBtn      = document.getElementById('submit-btn');
 
             let currentMaxStock = 0;
 
             // Reset saat halaman dimuat
-            handleItemChange();
+            handleObatChange();
 
             // Event Listeners
-            itemSelect.addEventListener('change', handleItemChange);
-            sizeSelect.addEventListener('change', handleSizeChange);
+            obatSelect.addEventListener('change', handleObatChange);
+            batchSelect.addEventListener('change', handleBatchChange);
             quantityInput.addEventListener('input', validateQuantity);
 
-            function handleItemChange() {
-                const selectedOption = itemSelect.options[itemSelect.selectedIndex];
-                
-                // Reset Size Dropdown
-                sizeSelect.innerHTML = '<option value="">Pilih Ukuran</option>';
-                sizeContainer.classList.add('hidden');
-                sizeSelect.removeAttribute('required');
+            function handleObatChange() {
+                const selectedOption = obatSelect.options[obatSelect.selectedIndex];
+
+                // Reset Batch Dropdown
+                batchSelect.innerHTML = '<option value="">Pilih Batch</option>';
+                batchContainer.classList.add('hidden');
+                batchSelect.removeAttribute('required');
                 currentMaxStock = 0;
                 stockDisplay.innerText = '0';
 
                 if (selectedOption && selectedOption.value) {
-                    const hasSizes = selectedOption.getAttribute('data-has-sizes') == '1';
-                    
-                    if (hasSizes) {
-                        // Jika barang punya varian ukuran
-                        sizeContainer.classList.remove('hidden');
-                        sizeSelect.setAttribute('required', 'required');
-                        
-                        const sizes = JSON.parse(selectedOption.getAttribute('data-sizes'));
-                        sizes.forEach(variant => {
-                            const opt = document.createElement('option');
-                            opt.value = variant.size;
-                            opt.text = `${variant.size} (Stok: ${variant.stock})`;
-                            opt.setAttribute('data-stock', variant.stock);
-                            sizeSelect.appendChild(opt);
+                    const hasBatches = selectedOption.getAttribute('data-has-batches') == '1';
+
+                    if (hasBatches) {
+                        // Jika obat punya batch — tampilkan dropdown batch
+                        batchContainer.classList.remove('hidden');
+                        batchSelect.setAttribute('required', 'required');
+
+                        const batches = JSON.parse(selectedOption.getAttribute('data-batches'));
+                        batches.forEach(batch => {
+                            const opt      = document.createElement('option');
+                            const expiry   = batch.expiry_date ? ` | Exp: ${batch.expiry_date}` : '';
+                            opt.value      = batch.id;
+                            opt.text       = `${batch.batch_number}${expiry} | Stok: ${batch.stock}`;
+                            opt.setAttribute('data-stock', batch.stock);
+                            batchSelect.appendChild(opt);
                         });
-                        
-                        stockDisplay.innerText = '- (Pilih Ukuran)';
+
+                        stockDisplay.innerText = '— (Pilih Batch)';
                     } else {
-                        // Jika barang simple (tanpa varian)
+                        // Obat tanpa batch — pakai stok total
                         currentMaxStock = parseInt(selectedOption.getAttribute('data-total-stock'));
                         stockDisplay.innerText = currentMaxStock;
                     }
@@ -146,8 +147,8 @@
                 validateQuantity();
             }
 
-            function handleSizeChange() {
-                const selectedOption = sizeSelect.options[sizeSelect.selectedIndex];
+            function handleBatchChange() {
+                const selectedOption = batchSelect.options[batchSelect.selectedIndex];
                 if (selectedOption && selectedOption.value) {
                     currentMaxStock = parseInt(selectedOption.getAttribute('data-stock'));
                     stockDisplay.innerText = currentMaxStock;
@@ -160,7 +161,7 @@
 
             function validateQuantity() {
                 const qty = parseInt(quantityInput.value) || 0;
-                
+
                 if (qty > currentMaxStock || currentMaxStock === 0) {
                     quantityInput.classList.add('border-red-500', 'text-red-600');
                     submitBtn.disabled = true;

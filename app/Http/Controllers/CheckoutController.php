@@ -5,10 +5,16 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\StoreOrder;
 use App\Models\StoreOrderItem;
-use App\Models\Item;
+use App\Models\Obat;
 use App\Models\Address;
 use Illuminate\Support\Facades\Auth;
 
+/**
+ * CONTROLLER CHECKOUT - SIAP (Pharmacare)
+ * 
+ * Menangani proses finalisasi pesanan sebelum pembayaran.
+ * Mendukung validasi resep dokter dan pemilihan alamat pengiriman.
+ */
 class CheckoutController extends Controller
 {
     /**
@@ -23,14 +29,14 @@ class CheckoutController extends Controller
             return redirect()->route('cart.index')->with('error', 'Keranjang Anda masih kosong.');
         }
 
-        // Batch load all items to avoid N+1 queries
-        $itemIds = array_column($cart, 'id');
-        $itemsMap = Item::whereIn('id', $itemIds)->get()->keyBy('id');
+        // Batch load all medicines to avoid N+1 queries
+        $obatIds = array_column($cart, 'id');
+        $obatMap = Obat::whereIn('id', $obatIds)->get()->keyBy('id');
 
         $cartItems = [];
         $subTotal = 0;
         foreach ($cart as $key => $details) {
-            $item = $itemsMap->get($details['id']);
+            $item = $obatMap->get($details['id']);
             if ($item) {
                 // Apply 10% discount for subscription items
                 $unitPrice = $item->price;
@@ -60,7 +66,7 @@ class CheckoutController extends Controller
         // Calculate gross subtotal for frontend reactivity (Batch optimized)
         $subTotalGross = 0;
         foreach($cart as $details) {
-            $item = $itemsMap->get($details['id']);
+            $item = $obatMap->get($details['id']);
             if ($item) {
                 $subTotalGross += ($item->price * $details['qty']);
             }
@@ -97,12 +103,12 @@ class CheckoutController extends Controller
         $hasPrescriptionItem = false;
         $checkoutDetails = [];
 
-        // Batch load all items to avoid N+1 queries
-        $itemIds = array_column($cart, 'id');
-        $itemsMap = Item::whereIn('id', $itemIds)->get()->keyBy('id');
+        // Batch load all medicines to avoid N+1 queries
+        $obatIds = array_column($cart, 'id');
+        $obatMap = Obat::whereIn('id', $obatIds)->get()->keyBy('id');
 
         foreach ($cart as $key => $details) {
-            $item = $itemsMap->get($details['id']);
+            $item = $obatMap->get($details['id']);
             if (!$item) continue;
 
             if ($item->requires_prescription) $hasPrescriptionItem = true;

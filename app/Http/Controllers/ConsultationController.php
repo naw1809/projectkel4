@@ -5,10 +5,16 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\TelemedicineChat;
 use App\Models\User;
-use App\Models\Item;
+use App\Models\Obat;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 
+/**
+ * CONTROLLER KONSULTASI - SIAP (Pharmacare)
+ * 
+ * Fitur Telemedicine yang menghubungkan pasien dengan Dokter/Apoteker.
+ * Dilengkapi dengan integrasi AI (Llama 3 via Groq) untuk asisten pintar SIMA.
+ */
 class ConsultationController extends Controller
 {
     /**
@@ -16,7 +22,6 @@ class ConsultationController extends Controller
      */
     public function index()
     {
-        // Cari user yang rolenya doctor (atau fiktif)
         $doctors = User::where('store_role', 'doctor')->get();
         return view('frontend.telemedicine.index', compact('doctors'));
     }
@@ -51,8 +56,7 @@ class ConsultationController extends Controller
     }
 
     /**
-     * Aksi Dummy: Dokter menyetujui resep
-     * (Dalam kasus nyata, ini diakses dari sisi panel Admin/Dokter)
+     * Aksi: Dokter/Admin menyetujui resep pasien
      */
     public function approvePrescription($userId)
     {
@@ -64,11 +68,10 @@ class ConsultationController extends Controller
     }
 
     /**
-     * AI Auto-Reply menggunakan Google Gemini API
+     * AI Auto-Reply menggunakan Groq Cloud (Llama 3)
      */
     public function aiReply(Request $request)
     {
-        // Log awal sekali untuk memastikan request sampai
         \Log::info('AI Bot hit: ' . $request->message);
 
         $request->validate([
@@ -78,36 +81,34 @@ class ConsultationController extends Controller
 
         $apiKey = config('services.groq.api_key');
         if (!$apiKey) {
-            return response()->json(['reply' => 'Maaf, layanan AI sedang tidak tersedia.']);
+            return response()->json(['reply' => 'Maaf, layanan AI sedang tidak tersedia (API Key Kosong).']);
         }
 
-        // Ambil daftar obat dari database untuk konteks AI
-        // Ditambah category_id agar relasi with('category') tidak null
-        $items = Item::with('category')
-            ->select('id', 'name', 'description', 'requires_prescription', 'category_id')
-            ->limit(50)
+        // Ambil daftar obat dari database untuk konteks AI (Data SIAP - Terbaru)
+        $items = Obat::with('kategori')
+            ->select('id', 'name', 'description', 'requires_prescription', 'kategori_id')
+            ->limit(60)
             ->get()
-            ->map(fn($i) => "- {$i->name}" . ($i->requires_prescription ? ' [RESEP WAJIB]' : '') . ($i->description ? ": {$i->description}" : ''))
+            ->map(fn($o) => "- {$o->name}" . ($o->requires_prescription ? ' [WAJIB RESEP]' : '') . ($o->description ? ": {$o->description}" : ''))
             ->join("\n");
 
         $systemPrompt = <<<EOT
-Kamu adalah **SIMA**, asisten pintar dan apoteker profesional dari Pharmacare.
-Tugas Anda adalah memberikan konsultasi kefarmasian secara formal, akurat, dan sangat sopan dalam Bahasa Indonesia.
+Kamu adalah **SIMA**, asisten pintar dan apoteker profesional dari Sistem Informasi Apotek (SIAP).
+Tugas Anda adalah memberikan konsultasi kefarmasian secara formal, akurat, dan sopan dalam Bahasa Indonesia.
 
 Panduan respons:
-1. Berikan informasi yang valid: kegunaan berbasis farmakologi, dosis lazim, kontraindikasi, dan cara penyimpanan.
-2. Jika obat termasuk kategori obat keras atau memerlukan resep dokter, Anda WAJIB memberikan peringatan secara formal.
-3. Untuk keluhan yang bersifat krusial, arahkan pasien untuk segera mendapatkan penanganan medis di fasilitas kesehatan terdekat.
-4. Rekomendasikan produk yang tersedia pada data inventaris secara objektif.
-5. Gunakan tata bahasa yang baku, sopan (menggunakan "Anda" dan "Saya"), serta penjelasan yang sistematis.
-6. Hindari memberikan diagnosis final; selalu tegaskan bahwa informasi ini bersifat edukatif dan konsultasi medis langsung tetap diperlukan.
+1. Berikan informasi valid mengenai kegunaan obat, dosis lazim, dan efek samping jika diketahui.
+2. Jika obat termasuk kategori obat keras [WAJIB RESEP], Anda HARUS mengingatkan pasien untuk berkonsultasi dengan dokter.
+3. Untuk gejala serius, arahkan pasien segera ke unit gawat darurat atau rumah sakit terdekat.
+4. Rekomendasikan obat atau produk yang tersedia di inventaris kami secara netral.
+5. Gunakan bahasa yang baku dan edukatif (Gunakan "Anda" dan "Saya/SIMA").
+6. Tegaskan bahwa saran SIMA bersifat edukatif dan bukan pengganti diagnosis medis resmi.
 
-Daftar produk yang tersedia di Pharmacare:
+Daftar stok obat yang tersedia saat ini:
 {$items}
 EOT;
 
         try {
-            // Menggunakan Groq API (OpenAI Compatible)
             $response = Http::withToken($apiKey)->withoutVerifying()->timeout(30)->post(
                 'https://api.groq.com/openai/v1/chat/completions',
                 [
@@ -116,7 +117,7 @@ EOT;
                         ['role' => 'system', 'content' => $systemPrompt],
                         ['role' => 'user', 'content' => $request->message]
                     ],
-                    'temperature' => 0.7,
+                    'temperature' => 0.6,
                     'max_tokens' => 1024,
                     'top_p' => 1,
                 ]
@@ -127,19 +128,18 @@ EOT;
                 $reply = $data['choices'][0]['message']['content'] ?? '';
 
                 if (empty($reply)) {
-                    $reply = 'Maaf, saya sedang kesulitan memproses jawaban saat ini.';
+                    $reply = 'Maaf, sistem AI sedang mengalami gangguan sesaat.';
                 }
             } else {
-                \Log::error('Chatbot API Error (' . $response->status() . '): ' . $response->body());
-                $reply = 'Maaf, layanan sedang sibuk. Silakan coba kembali dalam beberapa saat.';
+                \Log::error('Chatbot API Error: ' . $response->body());
+                $reply = 'Maaf, asisten SIMA sedang sibuk melayani pasien lain. Silakan coba beberapa saat lagi.';
             }
         } catch (\Exception $e) {
             \Log::error('Chatbot Exception: ' . $e->getMessage());
-            $reply = 'Gagal terhubung dengan pusat AI. Silakan periksa koneksi internet Anda atau coba lagi nanti.';
+            $reply = 'Gagal terhubung ke pusat AI SIAP. Silakan periksa koneksi Anda.';
         }
 
-        // SIMPAN HISTORY (Hanya jika ada doctor_id dan user login)
-        // Karena kolom doctor_id di DB bersifat wajib (NOT NULL), kita lewati simpan jika NULL
+        // SIMPAN HISTORY
         if (Auth::check() && $request->filled('doctor_id')) {
             TelemedicineChat::create([
                 'user_id'       => Auth::id(),

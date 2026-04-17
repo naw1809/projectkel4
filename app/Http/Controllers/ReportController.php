@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Item;
-use App\Models\ItemRequest;
+use App\Models\Obat;
+use App\Models\PermintaanObat;
 use App\Models\Transaction;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -11,104 +11,77 @@ use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /**
- * CONTROLLER LAPORAN (REPORT)
+ * CONTROLLER LAPORAN (REPORT) - SIAP
  * 
- * Menangani pembuatan dan download laporan dalam format PDF
- * Ada 3 jenis laporan:
- * 1. Laporan Stok Barang
- * 2. Laporan Transaksi (dengan filter tanggal)
- * 3. Laporan Permintaan Barang (dengan filter status dan tanggal)
+ * Menangani pembuatan dan download laporan farmasi dalam format PDF.
  */
 class ReportController extends Controller
 {
     // ========================================================================
-    // LAPORAN STOK BARANG
+    // LAPORAN STOK OBAT
     // ========================================================================
 
     /**
-     * FUNGSI STOCK REPORT: Menampilkan halaman laporan stok barang
-     * 
-     * Menampilkan semua barang dengan informasi kategori dan satuan
+     * FUNGSI STOCK REPORT: Menampilkan halaman laporan stok obat
      * 
      * @return View
      */
     public function stockReport(): View
     {
-        // Ambil semua barang dengan relasi category dan unit
-        // Eager loading untuk menghindari N+1 query problem
-        $items = Item::with(['category', 'unit'])->get();
+        // Ambil semua obat dengan relasi kategori dan satuan
+        $obatList = Obat::with(['kategori', 'satuan'])->get();
 
-        return view('backend.reports.stock', compact('items'));
+        return view('backend.reports.stock', compact('obatList'));
     }
 
     /**
-     * FUNGSI DOWNLOAD STOCK REPORT: Generate dan download laporan stok dalam PDF
+     * FUNGSI DOWNLOAD STOCK REPORT: Generate PDF laporan stok
      * 
-     * @return Response - File PDF untuk di-download
+     * @return Response
      */
     public function downloadStockReport(): Response
     {
-        // Ambil semua barang dengan relasi
-        $items = Item::with(['category', 'unit'])->get();
+        $obatList = Obat::with(['kategori', 'satuan'])->get();
 
-        // Generate PDF dari view reports.pdf.stock
-        // Library yang digunakan: barryvdh/laravel-dompdf
-        $pdf = Pdf::loadView('reports.pdf.stock', compact('items'));
+        $pdf = Pdf::loadView('reports.pdf.stock', compact('obatList'));
 
-        // Download PDF dengan nama file 'stock-report.pdf'
-        return $pdf->download('stock-report.pdf');
+        return $pdf->download('laporan-stok-obat.pdf');
     }
 
     // ========================================================================
-    // LAPORAN TRANSAKSI
+    // LAPORAN TRANSAKSI (MUTASI)
     // ========================================================================
 
     /**
-     * FUNGSI TRANSACTION REPORT: Menampilkan halaman laporan transaksi
+     * FUNGSI TRANSACTION REPORT: Menampilkan laporan mutasi stok
      * 
-     * Fitur:
-     * - Filter berdasarkan tanggal mulai (date_from)
-     * - Filter berdasarkan tanggal akhir (date_to)
-     * - Pagination 10 per halaman
-     * 
-     * @param Request $request - Request yang mungkin berisi filter tanggal
+     * @param Request $request
      * @return View
      */
     public function transactionReport(Request $request): View
     {
-        // Query transaksi dengan relasi item dan user
-        $transactions = Transaction::with(['item', 'user'])
-            // FILTER TANGGAL MULAI: Jika ada parameter date_from
-            // Hanya tampilkan transaksi >= tanggal ini
+        $transactions = Transaction::with(['obat', 'user'])
             ->when($request->date_from, function ($query) use ($request) {
                 $query->where('date', '>=', $request->date_from);
             })
-            // FILTER TANGGAL AKHIR: Jika ada parameter date_to
-            // Hanya tampilkan transaksi <= tanggal ini
             ->when($request->date_to, function ($query) use ($request) {
                 $query->where('date', '<=', $request->date_to);
             })
-            // Urutkan dari yang terbaru
             ->latest()
-            // Pagination 10 per halaman
             ->paginate(10);
 
         return view('backend.reports.transaction', compact('transactions'));
     }
 
     /**
-     * FUNGSI DOWNLOAD TRANSACTION REPORT: Generate dan download laporan transaksi dalam PDF
+     * FUNGSI DOWNLOAD TRANSACTION REPORT: Generate PDF laporan transaksi
      * 
-     * Menggunakan filter yang sama dengan transactionReport()
-     * tapi tanpa pagination (ambil semua data yang sesuai filter)
-     * 
-     * @param Request $request - Request yang mungkin berisi filter tanggal
-     * @return Response - File PDF untuk di-download
+     * @param Request $request
+     * @return Response
      */
     public function downloadTransactionReport(Request $request): Response
     {
-        // Query transaksi dengan filter yang sama
-        $transactions = Transaction::with(['item', 'user'])
+        $transactions = Transaction::with(['obat', 'user'])
             ->when($request->date_from, function ($query) use ($request) {
                 $query->where('date', '>=', $request->date_from);
             })
@@ -116,71 +89,50 @@ class ReportController extends Controller
                 $query->where('date', '<=', $request->date_to);
             })
             ->latest()
-            // PERBEDAAN: Gunakan get() bukan paginate()
-            // Karena PDF perlu semua data sekaligus
             ->get();
 
-        // Generate PDF
         $pdf = Pdf::loadView('reports.pdf.transaction', compact('transactions'));
 
-        // Download PDF dengan nama file 'transaction-report.pdf'
-        return $pdf->download('transaction-report.pdf');
+        return $pdf->download('laporan-transaksi-obat.pdf');
     }
 
     // ========================================================================
-    // LAPORAN PERMINTAAN BARANG
+    // LAPORAN PERMINTAAN OBAT
     // ========================================================================
 
     /**
-     * FUNGSI REQUEST REPORT: Menampilkan halaman laporan permintaan barang
+     * FUNGSI REQUEST REPORT: Menampilkan laporan permintaan obat
      * 
-     * Fitur:
-     * - Filter berdasarkan status (pending/approved/rejected)
-     * - Filter berdasarkan tanggal mulai (date_from)
-     * - Filter berdasarkan tanggal akhir (date_to)
-     * - Pagination 10 per halaman
-     * 
-     * @param Request $request - Request yang mungkin berisi filter
+     * @param Request $request
      * @return View
      */
     public function requestReport(Request $request): View
     {
-        // Query permintaan barang dengan relasi item, user, dan processedBy
-        $requests = ItemRequest::with(['item', 'user', 'processedBy'])
-            // FILTER STATUS: Jika ada parameter status
-            // Tampilkan hanya permintaan dengan status tertentu
+        $requests = PermintaanObat::with(['obat', 'user', 'processedBy'])
             ->when($request->status, function ($query) use ($request) {
                 $query->where('status', $request->status);
             })
-            // FILTER TANGGAL MULAI: Berdasarkan created_at
             ->when($request->date_from, function ($query) use ($request) {
                 $query->where('created_at', '>=', $request->date_from);
             })
-            // FILTER TANGGAL AKHIR: Berdasarkan created_at
             ->when($request->date_to, function ($query) use ($request) {
                 $query->where('created_at', '<=', $request->date_to);
             })
-            // Urutkan dari yang terbaru
             ->latest()
-            // Pagination 10 per halaman
             ->paginate(10);
 
         return view('backend.reports.request', compact('requests'));
     }
 
     /**
-     * FUNGSI DOWNLOAD REQUEST REPORT: Generate dan download laporan permintaan dalam PDF
+     * FUNGSI DOWNLOAD REQUEST REPORT: Generate PDF laporan permintaan
      * 
-     * Menggunakan filter yang sama dengan requestReport()
-     * tapi tanpa pagination
-     * 
-     * @param Request $request - Request yang mungkin berisi filter
-     * @return Response - File PDF untuk di-download
+     * @param Request $request
+     * @return Response
      */
     public function downloadRequestReport(Request $request): Response
     {
-        // Query permintaan dengan filter yang sama
-        $requests = ItemRequest::with(['item', 'user', 'processedBy'])
+        $requests = PermintaanObat::with(['obat', 'user', 'processedBy'])
             ->when($request->status, function ($query) use ($request) {
                 $query->where('status', $request->status);
             })
@@ -191,13 +143,10 @@ class ReportController extends Controller
                 $query->where('created_at', '<=', $request->date_to);
             })
             ->latest()
-            // Gunakan get() untuk ambil semua data
             ->get();
 
-        // Generate PDF
         $pdf = Pdf::loadView('reports.pdf.request', compact('requests'));
 
-        // Download PDF dengan nama file 'request-report.pdf'
-        return $pdf->download('request-report.pdf');
+        return $pdf->download('laporan-permintaan-obat.pdf');
     }
 }

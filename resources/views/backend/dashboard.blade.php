@@ -45,7 +45,7 @@
                 </div>
             </div>
             <div class="bg-gray-50/50 px-6 py-3 border-t border-gray-100">
-                <a href="{{ route('items.index') }}" class="text-xs font-bold text-primary-600 hover:text-primary-700 flex items-center uppercase tracking-tighter">
+                <a href="{{ route('obat.index') }}" class="text-xs font-bold text-primary-600 hover:text-primary-700 flex items-center uppercase tracking-tighter">
                     Kelola Inventaris <i class="fas fa-arrow-right ml-2 transition-transform group-hover:translate-x-1"></i>
                 </a>
             </div>
@@ -95,7 +95,7 @@
                 </div>
             </div>
             <div class="bg-emerald-50/30 px-6 py-3 border-t border-emerald-100">
-                <a href="{{ route('item-requests.index') }}?status=pending" class="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center uppercase tracking-tighter">
+                <a href="{{ route('permintaan-obat.index') }}?status=pending" class="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center uppercase tracking-tighter">
                     Verifikasi Permintaan <i class="fas fa-arrow-right ml-2 transition-transform group-hover:translate-x-1"></i>
                 </a>
             </div>
@@ -204,7 +204,7 @@
                     <h3 class="text-sm font-black text-gray-900 uppercase tracking-wider">Antrian Permintaan</h3>
                     <p class="text-[10px] font-medium text-gray-500 uppercase">Status permintaan dari Departemen/Unit</p>
                 </div>
-                <a href="{{ route('item-requests.index') }}" class="p-2 bg-emerald-50 text-emerald-600 rounded-lg hover:bg-emerald-100 transition-colors">
+                <a href="{{ route('permintaan-obat.index') }}" class="p-2 bg-emerald-50 text-emerald-600 rounded-lg hover:bg-emerald-100 transition-colors">
                     <i class="fas fa-external-link-alt text-xs"></i>
                 </a>
             </div>

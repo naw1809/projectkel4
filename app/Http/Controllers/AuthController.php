@@ -36,12 +36,10 @@ class AuthController extends Controller
         // Auth::attempt() akan mengecek apakah email dan password cocok dengan database
         if (Auth::attempt($credentials)) {
             // MERGE GUEST CART TO DATABASE
-            $cart = session()->get('cart', []);
-            $user = Auth::user();
             foreach ($cart as $id => $details) {
                 // Gunakan updateOrCreate untuk menghindari duplikasi
                 \App\Models\CartItem::updateOrCreate(
-                    ['user_id' => $user->id, 'item_id' => $details['id']],
+                    ['user_id' => $user->id, 'obat_id' => $details['id']],
                     [
                         'qty' => $details['qty'], 
                         'type' => $details['type'] ?? 'once', 
@@ -56,8 +54,8 @@ class AuthController extends Controller
             $fullCart = \App\Models\CartItem::where('user_id', $user->id)->get();
             $newCart = [];
             foreach ($fullCart as $item) {
-                $newCart[$item->item_id] = [
-                    'id' => $item->item_id,
+                $newCart[$item->obat_id] = [
+                    'id' => $item->obat_id,
                     'qty' => $item->qty,
                     'type' => $item->type,
                     'interval' => $item->interval_days

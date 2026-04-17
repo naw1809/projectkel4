@@ -8,10 +8,16 @@ use App\Models\StoreOrder;
 use App\Models\StoreOrderItem;
 use App\Models\WalletTransaction;
 use App\Models\User;
-use App\Models\Item;
+use App\Models\Obat;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * COMMAND PROSES LANGGANAN - SIAP (Pharmacare)
+ * 
+ * Mengecek langganan obat yang jatuh tempo, mendebit saldo dompet pelanggan,
+ * dan membuat pesanan pengiriman otomatis.
+ */
 class ProcessSubscriptions extends Command
 {
     /**
@@ -19,29 +25,29 @@ class ProcessSubscriptions extends Command
      *
      * @var string
      */
-    protected $signature = 'pharmacare:process-subscriptions';
+    protected $signature = 'siap:process-subscriptions';
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Process due medicine subscriptions and deduct from user wallets';
+    protected $description = 'Proses langganan obat yang jatuh tempo dan debit saldo dompet (SIAP)';
 
     /**
      * Execute the console command.
      */
     public function handle()
     {
-        $this->info('Checking for due subscriptions...');
+        $this->info('Mengecek langganan yang jatuh tempo...');
 
         $dueSubscriptions = Subscription::where('status', 'active')
             ->where('next_delivery_date', '<=', now())
-            ->with(['user', 'item'])
+            ->with(['user', 'obat'])
             ->get();
 
         if ($dueSubscriptions->isEmpty()) {
-            $this->comment('No subscriptions due today.');
+            $this->comment('Tidak ada langganan yang jatuh tempo hari ini.');
             return;
         }
 
@@ -49,51 +55,51 @@ class ProcessSubscriptions extends Command
             $this->processSubscription($sub);
         }
 
-        $this->info('Finished processing subscriptions.');
+        $this->info('Selesai memproses langganan.');
     }
 
     private function processSubscription(Subscription $sub)
     {
         $user = $sub->user;
-        $item = $sub->item;
+        $obat = $sub->obat;
 
-        if (!$user || !$item) {
+        if (!$user || !$obat) {
             $sub->update(['status' => 'error']);
             return;
         }
 
-        // Calculate Price with 10% discount
-        $unitPrice = $item->price * (1 - ($sub->discount_percentage / 100));
-        $shippingCost = 10000; // Regular delivery for auto-subs
+        // Hitung harga dengan diskon langganan
+        $unitPrice = $obat->price * (1 - ($sub->discount_percentage / 100));
+        $shippingCost = 10000; // Layanan Reguler untuk auto-subs
         $grandTotal = ($unitPrice * $sub->quantity) + $shippingCost;
 
-        // Check Wallet Balance
+        // Cek Saldo Dompet
         if ($user->wallet_balance < $grandTotal) {
-            $this->error("Insufficient balance for User ID {$user->id} (Sub ID {$sub->id})");
-            // Optional: Notify user
+            $this->error("Saldo tidak cukup untuk User ID {$user->id} (Sub ID {$sub->id})");
+            // Opsional: Kirim notifikasi ke sistem
             return;
         }
 
-        // Check Stock
-        if ($item->stock < $sub->quantity) {
-            $this->error("Insufficient stock for Item ID {$item->id}");
+        // Cek Stok
+        if ($obat->stock < $sub->quantity) {
+            $this->error("Stok obat tidak cukup untuk Obat ID {$obat->id}");
             return;
         }
 
         try {
-            DB::transaction(function() use ($sub, $user, $item, $unitPrice, $grandTotal, $shippingCost) {
-                // 1. Deduct Wallet
+            DB::transaction(function() use ($sub, $user, $obat, $unitPrice, $grandTotal, $shippingCost) {
+                // 1. Potong Saldo Dompet
                 $user->decrement('wallet_balance', $grandTotal);
                 WalletTransaction::create([
                     'user_id' => $user->id,
                     'amount' => -$grandTotal,
                     'type' => 'payment',
-                    'description' => "Otomatis: Perpanjangan langganan {$item->name}",
+                    'description' => "Otomatis SIAP: Perpanjangan langganan {$obat->name}",
                 ]);
 
-                // 2. Create Order
+                // 2. Buat Pesanan Baru
                 $orderNumber = 'SUB-' . strtoupper(uniqid());
-                // Use user's primary address
+                // Ambil alamat utama user
                 $address = $user->addresses()->where('is_primary', true)->first();
                 
                 $order = StoreOrder::create([
@@ -107,30 +113,30 @@ class ProcessSubscriptions extends Command
                     'sub_total' => $unitPrice * $sub->quantity,
                     'shipping_cost' => $shippingCost,
                     'grand_total' => $grandTotal,
-                    'notes' => 'Pesanan otomatis dari langganan aktif.'
+                    'notes' => 'Pesanan otomatis dari layanan langganan SIAP.'
                 ]);
 
                 StoreOrderItem::create([
                     'store_order_id' => $order->id,
-                    'item_id' => $item->id,
-                    'quantity' => $sub->quantity,
-                    'price' => $unitPrice,
-                    'sub_total' => $unitPrice * $sub->quantity,
+                    'obat_id'        => $obat->id,
+                    'quantity'       => $sub->quantity,
+                    'price'          => $unitPrice,
+                    'sub_total'      => $unitPrice * $sub->quantity,
                 ]);
 
-                // 3. Update Item Stock
-                $item->decrement('stock', $sub->quantity);
+                // 3. Update Stok Obat
+                $obat->decrement('stock', $sub->quantity);
 
-                // 4. Update Subscription
+                // 4. Update Tanggal Pengiriman Berikutnya
                 $sub->update([
                     'next_delivery_date' => now()->addDays($sub->interval_days)
                 ]);
 
-                $this->info("Subscription processed successfully for User {$user->name} (Order: {$orderNumber})");
+                $this->info("Berhasil memproses langganan untuk User {$user->name} (Order: {$orderNumber})");
             });
 
         } catch (\Exception $e) {
-            Log::error("Failed to process subscription ID {$sub->id}: " . $e->getMessage());
+            Log::error("Gagal memproses langganan ID {$sub->id}: " . $e->getMessage());
             $this->error("Error: " . $e->getMessage());
         }
     }

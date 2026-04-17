@@ -148,32 +148,29 @@ class User extends Authenticatable
     }
 
     /**
-     * RELASI: User (Staff) membuat banyak permintaan barang
+     * RELASI: User (Staff) membuat banyak permintaan obat
      * 
-     * Satu staff bisa membuat banyak permintaan barang
-     * Relasi ini menggunakan kolom 'user_id' di tabel item_requests
+     * Satu staff bisa membuat banyak permintaan obat
+     * Relasi ini menggunakan kolom 'user_id' di tabel permintaan_obat
      * 
      * @return HasMany
      */
-    public function itemRequests(): HasMany
+    public function permintaanObat(): HasMany
     {
-        return $this->hasMany(ItemRequest::class);
+        return $this->hasMany(PermintaanObat::class);
     }
 
     /**
-     * RELASI: User (Admin) memproses banyak permintaan barang
+     * RELASI: User (Admin) memproses banyak permintaan obat
      * 
      * Satu admin bisa memproses (approve/reject) banyak permintaan
-     * Relasi ini menggunakan kolom 'processed_by' di tabel item_requests
-     * 
-     * Contoh penggunaan:
-     * $admin->processedRequests // Semua permintaan yang diproses admin ini
+     * Relasi ini menggunakan kolom 'processed_by' di tabel permintaan_obat
      * 
      * @return HasMany
      */
-    public function processedRequests(): HasMany
+    public function processedPermintaan(): HasMany
     {
-        return $this->hasMany(ItemRequest::class, 'processed_by');
+        return $this->hasMany(PermintaanObat::class, 'processed_by');
     }
 
     // ========================================================================

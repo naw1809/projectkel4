@@ -5,7 +5,7 @@
 @section('header')
     <div class="flex flex-col md:flex-row md:items-center md:justify-between">
         <h1 class="text-2xl font-bold text-gray-900">Manajemen Kategori</h1>
-        <a href="{{ route('categories.create') }}"
+        <a href="{{ route('kategori.create') }}"
             class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 mt-4 md:mt-0">
             <i class="fas fa-plus mr-2"></i> Tambah Kategori
         </a>
@@ -25,32 +25,32 @@
                         </th>
                         <th scope="col"
                             class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jumlah
-                            Barang</th>
+                            Obat</th>
                         <th scope="col"
                             class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200">
-                    @forelse($categories as $category)
+                    @forelse($kategoriList as $kategori)
                         <tr class="hover:bg-gray-50">
-                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ $category->name }}
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ $kategori->name }}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                {{ $category->description ? Str::limit($category->description, 50) : '-' }}
+                                {{ $kategori->description ? Str::limit($kategori->description, 50) : '-' }}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                                 <span
                                     class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
-                                    {{ $category->items->count() }}
+                                    {{ $kategori->obat->count() }}
                                 </span>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                 <div class="flex space-x-2">
-                                    <a href="{{ route('categories.edit', $category->id) }}"
+                                    <a href="{{ route('kategori.edit', $kategori->id) }}"
                                         class="inline-flex items-center px-3 py-1 border border-blue-500 rounded-md text-sm font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
                                         <i class="fas fa-edit mr-1"></i> Edit
                                     </a>
-                                    <form action="{{ route('categories.destroy', $category->id) }}" method="POST"
+                                    <form action="{{ route('kategori.destroy', $kategori->id) }}" method="POST"
                                         class="inline">
                                         @csrf
                                         @method('DELETE')
@@ -63,8 +63,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="px-6 py-4 text-center text-sm text-gray-500">Tidak ada kategori
-                                ditemukan</td>
+                            <td colspan="4" class="px-6 py-4 text-center text-sm text-gray-500">Tidak ada kategori ditemukan</td>
                         </tr>
                     @endforelse
                 </tbody>

@@ -8,68 +8,30 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * MODEL TRANSACTION (TRANSAKSI)
  * 
- * Model ini merepresentasikan transaksi pergerakan stok barang
- * Transaksi mencatat setiap barang masuk (in) atau keluar (out) dari gudang
+ * Model ini merepresentasikan transaksi pergerakan stok obat.
  * 
  * Tabel Database: transactions
- * 
- * Kolom:
- * - id: Primary key
- * - item_id: Foreign key ke tabel items (barang yang ditransaksikan)
- * - item_size_id: Foreign key ke tabel item_sizes (ukuran yang ditransaksikan)
- * - user_id: Foreign key ke tabel users (user yang membuat transaksi)
- * - type: Tipe transaksi ('in' = masuk, 'out' = keluar)
- * - quantity: Jumlah barang yang ditransaksikan
- * - date: Tanggal transaksi
- * - note: Catatan tambahan (opsional)
- * - created_at: Waktu pembuatan record
- * - updated_at: Waktu update terakhir
- * 
- * Tipe Transaksi:
- * - 'in' (Masuk): Barang masuk ke gudang (menambah stok)
- *   Contoh: Pembelian barang baru, retur dari customer
- * 
- * - 'out' (Keluar): Barang keluar dari gudang (mengurangi stok)
- *   Contoh: Penjualan, permintaan staff yang diapprove, barang rusak
- * 
- * Konsep Penting:
- * - Setiap transaksi harus update stok di 2 tempat:
- *   1. item_sizes.stock (stok per ukuran)
- *   2. items.stock (total stok)
- * - Transaksi bersifat immutable (tidak bisa diedit, hanya bisa dibuat baru)
- * - Untuk koreksi, buat transaksi baru dengan tipe berlawanan
- * 
- * Relasi:
- * - item: Transaksi belongs to satu barang
- * - itemSize: Transaksi belongs to satu varian ukuran
- * - user: Transaksi belongs to satu user (yang membuat)
  */
 class Transaction extends Model
 {
     /**
      * MASS ASSIGNMENT
-     * 
-     * Kolom yang boleh diisi secara mass assignment
      */
     protected $fillable = [
-        'item_id',      // ID barang yang ditransaksikan
-        'item_size_id', // ID varian ukuran yang ditransaksikan (PENTING untuk tracking per ukuran)
+        'obat_id',      // ID obat yang ditransaksikan
+        'batch_obat_id', // ID batch obat yang ditransaksikan
         'user_id',      // ID user yang membuat transaksi
         'type',         // Tipe: 'in' (masuk) atau 'out' (keluar)
-        'quantity',     // Jumlah barang
+        'quantity',     // Jumlah obat
         'date',         // Tanggal transaksi
-        'note'          // Catatan tambahan (contoh: "Pembelian dari supplier X")
+        'note'          // Catatan tambahan
     ];
 
     /**
      * ATTRIBUTE CASTING
-     * 
-     * Konversi tipe data otomatis
-     * 
-     * @var array<string, string>
      */
     protected $casts = [
-        'date' => 'date',  // Cast kolom date ke Carbon date object
+        'date' => 'date',
     ];
 
     // ========================================================================
@@ -77,33 +39,15 @@ class Transaction extends Model
     // ========================================================================
 
     /**
-     * RELASI: Transaksi belongs to satu barang
-     * 
-     * Setiap transaksi harus terkait dengan satu barang
-     * Digunakan untuk mengetahui barang apa yang ditransaksikan
-     * 
-     * Contoh penggunaan:
-     * $transaction->item // Barang yang ditransaksikan
-     * $transaction->item->name // Nama barang
-     * 
-     * @return BelongsTo
+     * RELASI: Transaksi belongs to satu obat
      */
-    public function item(): BelongsTo
+    public function obat(): BelongsTo
     {
-        return $this->belongsTo(Item::class);
+        return $this->belongsTo(Obat::class, 'obat_id');
     }
 
     /**
      * RELASI: Transaksi belongs to satu user
-     * 
-     * Setiap transaksi harus terkait dengan satu user (yang membuat)
-     * Digunakan untuk tracking siapa yang membuat transaksi
-     * 
-     * Contoh penggunaan:
-     * $transaction->user // User yang membuat transaksi
-     * $transaction->user->name // Nama user
-     * 
-     * @return BelongsTo
      */
     public function user(): BelongsTo
     {
@@ -111,25 +55,10 @@ class Transaction extends Model
     }
 
     /**
-     * RELASI: Transaksi belongs to satu varian ukuran
-     * 
-     * Setiap transaksi harus terkait dengan satu varian ukuran
-     * Ini SANGAT PENTING untuk tracking stok per ukuran
-     * 
-     * Contoh: Transaksi keluar 5 pcs Kaos Polos Size M
-     * - item_id: ID Kaos Polos
-     * - item_size_id: ID Size M dari Kaos Polos
-     * - quantity: 5
-     * 
-     * Contoh penggunaan:
-     * $transaction->itemSize // Varian ukuran yang ditransaksikan
-     * $transaction->itemSize->size // Nama ukuran (S, M, L, dll)
-     * $transaction->itemSize->stock // Stok saat ini untuk ukuran tersebut
-     * 
-     * @return BelongsTo
+     * RELASI: Transaksi belongs to satu batch obat
      */
-    public function itemSize(): BelongsTo
+    public function batchObat(): BelongsTo
     {
-        return $this->belongsTo(ItemSize::class);
+        return $this->belongsTo(BatchObat::class, 'batch_obat_id');
     }
 }

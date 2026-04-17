@@ -11,7 +11,7 @@ class CartItem extends Model
 
     protected $fillable = [
         'user_id',
-        'item_id',
+        'obat_id',
         'qty',
         'type',
         'interval_days'
@@ -22,8 +22,8 @@ class CartItem extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function item()
+    public function obat()
     {
-        return $this->belongsTo(Item::class);
+        return $this->belongsTo(Obat::class, 'obat_id');
     }
 }

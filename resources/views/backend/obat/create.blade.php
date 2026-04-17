@@ -9,7 +9,7 @@
             <p class="text-sm text-gray-500 mt-1">Tambahkan data obat baru beserta detail batch dan masa kadaluwarsa.</p>
         </div>
         <div>
-            <a href="{{ route('items.index') }}"
+            <a href="{{ route('obat.index') }}"
                 class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-lg shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all">
                 <i class="fas fa-arrow-left mr-2"></i> Kembali
             </a>
@@ -20,7 +20,7 @@
 @section('content')
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div class="p-8">
-            <form action="{{ route('items.store') }}" method="POST" id="itemForm">
+            <form action="{{ route('obat.store') }}" method="POST" id="itemForm">
                 @csrf
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
                     {{-- Kode Obat --}}
@@ -36,17 +36,17 @@
 
                     {{-- Kategori --}}
                     <div>
-                        <label for="category_id" class="block text-sm font-semibold text-gray-700 mb-2">Kategori</label>
-                        <select name="category_id" id="category_id" required
+                        <label for="kategori_id" class="block text-sm font-semibold text-gray-700 mb-2">Kategori</label>
+                        <select name="kategori_id" id="kategori_id" required
                             class="block w-full px-4 py-3 rounded-lg border-gray-300 shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm border bg-white transition-all">
                             <option value="">Pilih Kategori</option>
-                            @foreach ($categories as $category)
-                                <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
-                                    {{ $category->name }}
+                            @foreach ($kategoriList as $kategori)
+                                <option value="{{ $kategori->id }}" {{ old('kategori_id') == $kategori->id ? 'selected' : '' }}>
+                                    {{ $kategori->name }}
                                 </option>
                             @endforeach
                         </select>
-                        @error('category_id')
+                        @error('kategori_id')
                             <p class="mt-1.5 text-xs text-red-600 font-medium">{{ $message }}</p>
                         @enderror
                     </div>
@@ -123,17 +123,17 @@
 
                     {{-- Satuan & Harga --}}
                     <div>
-                        <label for="unit_id" class="block text-sm font-semibold text-gray-700 mb-2">Satuan Terkecil</label>
-                        <select name="unit_id" id="unit_id" required
+                        <label for="satuan_id" class="block text-sm font-semibold text-gray-700 mb-2">Satuan Terkecil</label>
+                        <select name="satuan_id" id="satuan_id" required
                             class="block w-full px-4 py-3 rounded-lg border-gray-300 shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm border bg-white transition-all">
                             <option value="">Pilih Satuan</option>
-                            @foreach ($units as $unit)
-                                <option value="{{ $unit->id }}" {{ old('unit_id') == $unit->id ? 'selected' : '' }}>
-                                    {{ $unit->name }} ({{ $unit->symbol }})
+                            @foreach ($satuanList as $satuan)
+                                <option value="{{ $satuan->id }}" {{ old('satuan_id') == $satuan->id ? 'selected' : '' }}>
+                                    {{ $satuan->name }} ({{ $satuan->symbol }})
                                 </option>
                             @endforeach
                         </select>
-                        @error('unit_id')
+                        @error('satuan_id')
                             <p class="mt-1.5 text-xs text-red-600 font-medium">{{ $message }}</p>
                         @enderror
                     </div>

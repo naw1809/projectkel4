@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Item;
-use App\Models\ItemRequest;
+use App\Models\Obat;
+use App\Models\PermintaanObat;
+use App\Models\BatchObat;
 use App\Models\StoreOrder;
 use App\Models\StoreOrderItem;
 use Illuminate\Http\Request;
@@ -11,44 +12,42 @@ use Carbon\Carbon;
 use Illuminate\View\View;
 
 /**
- * CONTROLLER DASHBOARD
+ * CONTROLLER DASHBOARD - SIAP
  * 
- * Menangani tampilan dashboard utama aplikasi
- * Dashboard menampilkan ringkasan statistik penting untuk monitoring
+ * Menangani tampilan dashboard utama aplikasi farmasi.
+ * Dashboard menampilkan ringkasan statistik penting untuk monitoring stok dan permintaan.
  */
 class DashboardController extends Controller
 {
     /**
-     * FUNGSI INDEX: Menampilkan halaman dashboard dengan statistik
+     * FUNGSI INDEX: Menampilkan halaman dashboard dengan statistik farmasi
      * 
-     * Dashboard menampilkan 3 metrik utama:
-     * 1. Total barang yang terdaftar di sistem
-     * 2. Jumlah permintaan barang yang menunggu persetujuan
-     * 3. Jumlah barang dengan stok rendah (< 10)
+     * Dashboard menampilkan metrik utama:
+     * 1. Total obat yang terdaftar
+     * 2. Antrian permintaan obat yang pending
+     * 3. Obat segera kadaluwarsa (EWS 30 hari)
+     * 4. Obat sudah kadaluwarsa
      * 
      * @return View
      */
     public function index(): View
     {
-        // METRIK 1: Hitung total semua barang yang terdaftar di sistem
-        // Digunakan untuk mengetahui berapa banyak jenis barang yang dikelola
-        $totalItems = Item::count();
+        // METRIK 1: Hitung total semua obat yang terdaftar
+        $totalItems = Obat::count();
 
-        // METRIK 2: Hitung jumlah permintaan barang yang statusnya 'pending'
-        // Permintaan pending adalah permintaan yang belum disetujui atau ditolak oleh admin
-        // Metrik ini penting untuk admin agar tahu ada berapa permintaan yang perlu ditindaklanjuti
-        $pendingRequests = ItemRequest::where('status', 'pending')->count();
+        // METRIK 2: Hitung jumlah permintaan obat yang statusnya 'pending'
+        $pendingRequests = PermintaanObat::where('status', 'pending')->count();
 
-        // METRIK 3: Produk Kadaluwarsa (EWS)
+        // METRIK 3: Produk Segera Kadaluwarsa (EWS)
         // Menghitung batch obat yang akan kadaluwarsa dalam 30 hari ke depan
-        $expiringSoonCount = \App\Models\ItemSize::where('expiry_date', '>', now())
+        $expiringSoonCount = BatchObat::where('expiry_date', '>', now())
             ->where('expiry_date', '<=', now()->addDays(30))
             ->count();
 
         // METRIK 4: Produk Sudah Kadaluwarsa
-        $expiredCount = \App\Models\ItemSize::where('expiry_date', '<=', now())->count();
+        $expiredCount = BatchObat::where('expiry_date', '<=', now())->count();
 
-        // PENDAPATAN 30 HARI TERAKHIR
+        // PENDAPATAN 30 HARI TERAKHIR (Pharmacare Side)
         $thirtyDaysAgo = Carbon::now()->subDays(30);
         
         $totalIncome = StoreOrder::whereIn('order_status', ['paid', 'processing', 'completed'])
@@ -56,13 +55,13 @@ class DashboardController extends Controller
             ->sum('grand_total');
 
         // TOP 5 OBAT TERLARIS (30 Hari Terakhir)
-        $topItems = StoreOrderItem::selectRaw('item_id, sum(quantity) as total_qty, sum(sub_total) as total_sales')
+        $topItems = StoreOrderItem::selectRaw('obat_id, sum(quantity) as total_qty, sum(sub_total) as total_sales')
             ->whereHas('order', function($q) use ($thirtyDaysAgo) {
                 $q->whereIn('order_status', ['paid', 'processing', 'completed'])
                   ->where('created_at', '>=', $thirtyDaysAgo);
             })
-            ->with('item')
-            ->groupBy('item_id')
+            ->with('obat')
+            ->groupBy('obat_id')
             ->orderBy('total_qty', 'desc')
             ->take(5)
             ->get();

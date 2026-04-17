@@ -17,7 +17,7 @@ use App\Http\Controllers\NotificationController;
 
 Route::middleware(['customer'])->group(function () {
     Route::get('/store', [StoreController::class, 'index'])->name('store.index');
-    Route::get('/store/item/{id}', [StoreController::class, 'show'])->name('store.show');
+    Route::get('/store/obat/{id}', [StoreController::class, 'show'])->name('store.show');
     
     // Store Auth (Login / Register Pharmacare)
     Route::get('/store/login', [StoreAuthController::class, 'showLogin'])->name('store.login');
@@ -35,7 +35,7 @@ Route::middleware(['customer'])->group(function () {
 
     // Cart AJAX API
     Route::get('/cart/summary', [CartController::class, 'summary'])->name('cart.summary');
-    Route::post('/cart/add-ajax/{itemId}', [CartController::class, 'add'])->name('cart.add-ajax');
+    Route::post('/cart/add-ajax/{obatId}', [CartController::class, 'add'])->name('cart.add-ajax');
 
     // Quick View API
     Route::get('/store/quick-view/{id}', [StoreController::class, 'quickView'])->name('store.quick-view');
@@ -52,9 +52,9 @@ Route::middleware(['auth', 'customer'])->group(function () {
 
     // Cart Routes
     Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
-    Route::post('/cart/add/{itemId}', [CartController::class, 'add'])->name('cart.add');
-    Route::patch('/cart/update/{itemId}', [CartController::class, 'update'])->name('cart.update');
-    Route::delete('/cart/remove/{itemId}', [CartController::class, 'remove'])->name('cart.remove');
+    Route::post('/cart/add/{obatId}', [CartController::class, 'add'])->name('cart.add');
+    Route::patch('/cart/update/{obatId}', [CartController::class, 'update'])->name('cart.update');
+    Route::delete('/cart/remove/{obatId}', [CartController::class, 'remove'])->name('cart.remove');
     Route::post('/cart/clear', [CartController::class, 'clear'])->name('cart.clear');
 
     // Telemedicine Chat & Actions

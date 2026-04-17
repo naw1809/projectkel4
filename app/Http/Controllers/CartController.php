@@ -3,8 +3,15 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\Item;
+use App\Models\Obat;
+use App\Models\CartItem;
 
+/**
+ * CONTROLLER KERANJANG - SIAP (Pharmacare)
+ * 
+ * Mengelola keranjang belanja obat bagi pelanggan.
+ * Mendukung sinkronisasi antara Session (Guest) dan Database (Logged-in).
+ */
 class CartController extends Controller
 {
     /**
@@ -18,7 +25,7 @@ class CartController extends Controller
         $grandTotal = 0;
 
         foreach ($cart as $key => $details) {
-            $item = Item::find($details['id']);
+            $item = Obat::find($details['id']);
             if ($item) {
                 // Apply 10% discount ONLY if it's a subscription
                 $unitPrice = $item->price;
@@ -60,19 +67,15 @@ class CartController extends Controller
             return redirect()->route('store.login')->with('warning', 'Silakan login terlebih dahulu.');
         }
 
-        $item = Item::findOrFail($itemId);
+        $item = Obat::findOrFail($itemId);
         $qty = (int) $request->input('qty', 1);
         $type = $request->input('type', 'once'); // once or subscription
         $interval = (int) $request->input('interval', 30);
         
         if ($qty < 1) $qty = 1;
 
-        // Allow adding to cart, we will enforce prescription upload at checkout
-
         $cart = session()->get('cart', []);
         
-        // Unique key per item+type to allow mixed cart if wanted, 
-        // but for simplicity we'll just use item_id and update the last type selected
         if (isset($cart[$itemId])) {
             $cart[$itemId]['qty'] += $qty;
             $cart[$itemId]['type'] = $type;
@@ -89,8 +92,8 @@ class CartController extends Controller
         session()->put('cart', $cart);
 
         if (auth()->check()) {
-            \App\Models\CartItem::updateOrCreate(
-                ['user_id' => auth()->id(), 'item_id' => $itemId],
+            CartItem::updateOrCreate(
+                ['user_id' => auth()->id(), 'obat_id' => $itemId],
                 ['qty' => $cart[$itemId]['qty'], 'type' => $type, 'interval_days' => $interval]
             );
         }
@@ -99,7 +102,7 @@ class CartController extends Controller
             return $this->summary();
         }
 
-        return back()->with('success', $item->name . ' ditambahkan.');
+        return back()->with('success', $item->name . ' ditambahkan ke keranjang.');
     }
 
     /**
@@ -110,7 +113,6 @@ class CartController extends Controller
         $qty = (int) $request->input('qty', 1);
         $cart = session()->get('cart', []);
 
-        // Robust update: ensures we target the right item regardless of key type
         $found = false;
         foreach ($cart as $key => $details) {
             if ($details['id'] == $itemId) {
@@ -128,9 +130,9 @@ class CartController extends Controller
 
         if (auth()->check()) {
             if ($qty < 1) {
-                \App\Models\CartItem::where('user_id', auth()->id())->where('item_id', $itemId)->delete();
+                CartItem::where('user_id', auth()->id())->where('obat_id', $itemId)->delete();
             } else {
-                \App\Models\CartItem::where('user_id', auth()->id())->where('item_id', $itemId)->update(['qty' => $qty]);
+                CartItem::where('user_id', auth()->id())->where('obat_id', $itemId)->update(['qty' => $qty]);
             }
         }
 
@@ -149,7 +151,6 @@ class CartController extends Controller
         $itemId = intval($itemId);
         $cart = session()->get('cart', []);
         
-        // Use the same robust loop logic as update()
         foreach ($cart as $key => $details) {
             if (intval($details['id']) === $itemId) {
                 unset($cart[$key]);
@@ -157,12 +158,11 @@ class CartController extends Controller
         }
 
         if (auth()->check()) {
-            \App\Models\CartItem::where('user_id', auth()->id())
-                ->where('item_id', $itemId)
+            CartItem::where('user_id', auth()->id())
+                ->where('obat_id', $itemId)
                 ->delete();
         }
 
-        // Force a fresh sync to ensure summary is correct
         if (auth()->check()) {
             $this->syncFromDatabase();
         }
@@ -183,7 +183,7 @@ class CartController extends Controller
     {
         session()->forget('cart');
         if (auth()->check()) {
-            \App\Models\CartItem::where('user_id', auth()->id())->delete();
+            CartItem::where('user_id', auth()->id())->delete();
         }
         return redirect()->route('store.index')->with('success', 'Keranjang dikosongkan.');
     }
@@ -211,7 +211,7 @@ class CartController extends Controller
         $count = 0;
 
         foreach ($cart as $id => $details) {
-            $item = Item::find($details['id']);
+            $item = Obat::find($details['id']);
             if ($item) {
                 $unitPrice = $item->price;
                 if ($details['type'] === 'subscription') {
@@ -246,11 +246,11 @@ class CartController extends Controller
     private function syncFromDatabase()
     {
         if (auth()->check()) {
-            $dbItems = \App\Models\CartItem::where('user_id', auth()->id())->get();
-            $cart = []; // Reset locally then fill from DB
+            $dbItems = CartItem::where('user_id', auth()->id())->get();
+            $cart = []; 
             foreach ($dbItems as $item) {
-                $cart[$item->item_id] = [
-                    'id' => $item->item_id,
+                $cart[$item->obat_id] = [
+                    'id' => $item->obat_id,
                     'qty' => $item->qty,
                     'type' => $item->type,
                     'interval' => $item->interval_days

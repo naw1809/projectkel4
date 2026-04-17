@@ -6,10 +6,10 @@
         <button type="button" 
                 data-id="{{ $item->id }}"
                 data-name="{{ $item->name }}"
-                data-category="{{ $item->category->name ?? 'Obat' }}"
+                data-category="{{ $item->kategori->name ?? 'Obat' }}"
                 data-price="{{ $item->price }}"
                 data-description="{{ $item->description ?? '' }}"
-                data-unit="{{ $item->unit->name ?? 'Kemasan' }}"
+                data-unit="{{ $item->satuan->name ?? 'Kemasan' }}"
                 data-stock="{{ $item->stock }}"
                 data-image="{{ $item->image_path ? asset($item->image_path) : '' }}"
                 style="position: absolute; top: 15px; right: 15px; width: 36px; height: 36px; background: white; border: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--primary-blue); cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.1); opacity: 0; transition: all 0.2s; z-index: 10;" class="quick-view-btn">
@@ -25,7 +25,7 @@
                 @endif
             </div>
             <div style="font-size: 1.05rem; font-weight: 700; margin-bottom: 6px; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ $item->name }}</div>
-            <div style="font-size: 0.85rem; color: #64748b; margin-bottom: 15px; font-weight: 500;">{{ $item->unit->name ?? 'Kemasan' }}</div>
+            <div style="font-size: 0.85rem; color: #64748b; margin-bottom: 15px; font-weight: 500;">{{ $item->satuan->name ?? 'Kemasan' }}</div>
             <div style="font-size: 1.2rem; font-weight: 800; color: var(--primary-blue);">Rp {{ number_format($item->price, 0, ',', '.') }}</div>
         </a>
         <button type="button" @click.stop="window.dispatchEvent(new CustomEvent('add-to-cart', { detail: { id: {{ $item->id }}, qty: 1 } }))" style="position: absolute; bottom: 18px; right: 18px; width: 42px; height: 42px; background: var(--primary-blue); color: white; border: none; border-radius: 12px; font-size: 1.4rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,118,214,0.3); transition: all 0.2s;" onmouseover="this.style.background='#005BAA'; this.style.transform='scale(1.1)'" onmouseout="this.style.background='var(--primary-blue)'; this.style.transform='scale(1)'">+</button>

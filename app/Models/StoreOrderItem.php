@@ -11,7 +11,7 @@ class StoreOrderItem extends Model
 
     protected $fillable = [
         'store_order_id',
-        'item_id',
+        'obat_id',
         'quantity',
         'price',
         'sub_total',
@@ -22,8 +22,8 @@ class StoreOrderItem extends Model
         return $this->belongsTo(StoreOrder::class, 'store_order_id');
     }
 
-    public function item()
+    public function obat()
     {
-        return $this->belongsTo(Item::class);
+        return $this->belongsTo(Obat::class, 'obat_id');
     }
 }

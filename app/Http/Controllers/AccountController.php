@@ -8,17 +8,25 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use App\Models\StoreOrder;
 use App\Models\StoreOrderItem;
-use App\Models\Item;
+use App\Models\Obat;
 use App\Models\Address;
-use App\Models\ItemSize;
+use App\Models\BatchObat;
 use App\Models\Subscription;
 use App\Models\WalletTransaction;
+use App\Models\CartItem;
+use App\Models\HealthArticle;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Requests\ChangePasswordRequest;
 use App\Http\Requests\StoreAddressRequest;
 use App\Http\Requests\ProcessPaymentRequest;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * CONTROLLER AKUN - SIAP (Pharmacare)
+ * 
+ * Menangani dashboard pelanggan, riwayat pesanan, dompet digital,
+ * dan manajemen langganan obat.
+ */
 class AccountController extends Controller
 {
     /**
@@ -29,7 +37,7 @@ class AccountController extends Controller
         $user = Auth::user();
         $orders = StoreOrder::where('user_id', $user->id)
             ->select('id', 'user_id', 'order_number', 'address_id', 'shipping_method', 'shipping_cost', 'sub_total', 'grand_total', 'order_status', 'payment_status', 'payment_method', 'created_at', 'updated_at', 'prescription_path')
-            ->with(['items.item:id,name,image_path', 'address:id,label,full_address'])
+            ->with(['items.obat:id,name,image_path', 'address:id,label,full_address'])
             ->orderBy('created_at', 'desc')
             ->paginate(10, ['*'], 'orders_page');
 
@@ -38,7 +46,7 @@ class AccountController extends Controller
         if (request()->has('just_paid')) {
             $justPaidOrder = StoreOrder::where('user_id', $user->id)
                 ->where('id', request('just_paid'))
-                ->with(['address', 'items.item'])
+                ->with(['address', 'items.obat'])
                 ->first();
         }
 
@@ -48,22 +56,22 @@ class AccountController extends Controller
         
         // Data Langganan Aktif
         $subscriptions = Subscription::where('user_id', $user->id)
-            ->select('id', 'user_id', 'item_id', 'quantity', 'interval_days', 'status', 'next_delivery_date')
+            ->select('id', 'user_id', 'obat_id', 'quantity', 'interval_days', 'status', 'next_delivery_date')
             ->where('status', 'active')
-            ->with('item:id,name,image_path')
+            ->with('obat:id,name,image_path')
             ->get();
 
         // Personalized Wellness: find article matching latest order's items
-        $latestOrder = StoreOrder::where('user_id', $user->id)->latest()->with('items.item:id,name')->first();
+        $latestOrder = StoreOrder::where('user_id', $user->id)->latest()->with('items.obat:id,name')->first();
 
         $wellnessArticles = collect();
 
         if ($latestOrder && $latestOrder->items->isNotEmpty()) {
-            // Get item names from the latest order
-            $itemNames = $latestOrder->items->pluck('item.name')->filter()->map(fn($n) => strtolower($n));
+            // Get medicine names from the latest order
+            $itemNames = $latestOrder->items->pluck('obat.name')->filter()->map(fn($n) => strtolower($n));
 
             // Find articles whose keyword appears in any ordered item name
-            $wellnessArticles = \App\Models\HealthArticle::where('is_active', true)
+            $wellnessArticles = HealthArticle::where('is_active', true)
                 ->get()
                 ->filter(function($a) use ($itemNames) {
                     $keyword = strtolower($a->keyword ?? '');
@@ -81,7 +89,7 @@ class AccountController extends Controller
 
         // Fallback: general tips if no match
         if ($wellnessArticles->isEmpty()) {
-            $wellnessArticles = \App\Models\HealthArticle::where('is_active', true)->limit(5)->get();
+            $wellnessArticles = HealthArticle::where('is_active', true)->limit(5)->get();
         }
 
         return view('frontend.account.dashboard', compact('user', 'orders', 'addresses', 'subscriptions', 'wellnessArticles', 'justPaidOrder'));
@@ -133,7 +141,7 @@ class AccountController extends Controller
         $transactions = WalletTransaction::where('user_id', $user->id)
             ->select('id', 'user_id', 'amount', 'type', 'description', 'created_at')
             ->orderBy('created_at', 'desc')
-            ->limit(10) // Optimization: limit transaction history in secondary views
+            ->limit(10) 
             ->get();
         return view('frontend.account.profile', compact('user', 'addresses', 'transactions'));
     }
@@ -190,9 +198,9 @@ class AccountController extends Controller
 
         // Validasi Stok
         foreach ($cart as $key => $details) {
-            $item = Item::find($details['id']);
+            $item = Obat::find($details['id']);
             if (!$item || $item->stock < $details['qty']) {
-                $msg = "Stok " . ($item->name ?? 'Item') . " tidak mencukupi.";
+                $msg = "Stok " . ($item->name ?? 'Obat') . " tidak mencukupi.";
                 if ($request->ajax()) return response()->json(['success' => false, 'error' => $msg], 422);
                 return back()->with('error', $msg);
             }
@@ -203,28 +211,24 @@ class AccountController extends Controller
                 $status = in_array($request->payment_method, ['cod', 'bank']) ? 'pending' : 'paid';
 
                 if ($request->payment_method === 'wallet') {
-                    // Check balance for Wallet
                     if ($user->wallet_balance < $grandTotal) {
                         throw new \Exception('Saldo dompet tidak mencukupi untuk transaksi ini.');
                     }
                     $user->decrement('wallet_balance', $grandTotal);
                     
-                    // Log wallet transaction
-                    \App\Models\WalletTransaction::create([
+                    WalletTransaction::create([
                         'user_id' => $user->id,
                         'type' => 'payment',
                         'amount' => $grandTotal,
-                        'description' => "Pembayaran pesanan Pharmacare",
+                        'description' => "Pembayaran pesanan SIAP - Pharmacare",
                         'status' => 'completed'
                     ]);
                 } elseif ($request->payment_method === 'paylater') {
-                    // Check limit for Paylater
                     if ($user->paylater_limit < $grandTotal) {
                         throw new \Exception('Limit Paylater tidak mencukupi untuk transaksi ini.');
                     }
                     $user->decrement('paylater_limit', $grandTotal);
                 }
-                // Other methods (QRIS, Bank, etc.) are "passed" as per user request for demo gateway
 
                 if ($orderId) {
                     $order = StoreOrder::where('user_id', $user->id)->findOrFail($orderId);
@@ -256,19 +260,17 @@ class AccountController extends Controller
                     $overrides = $pendingData['items_override'] ?? [];
 
                     foreach ($cart as $key => $details) {
-                        $item = Item::find($details['id']);
+                        $item = Obat::find($details['id']);
                         if ($item) {
-                            // Determine subscription status from override or fallback
                             $override = $overrides[$item->id] ?? null;
                             $type = $override ? $override['type'] : $details['type'];
                             $interval = $override ? $override['interval'] : ($details['interval'] ?? 30);
                             $unitPrice = $override ? $override['price'] : ($type === 'subscription' ? $item->price * 0.9 : $item->price);
 
                             if ($type === 'subscription') {
-                                // Create Subscription Record
                                 Subscription::create([
                                     'user_id' => $user->id,
-                                    'item_id' => $item->id,
+                                    'obat_id' => $item->id,
                                     'quantity' => $details['qty'],
                                     'interval_days' => (int)$interval,
                                     'discount_percentage' => 10.00,
@@ -279,7 +281,7 @@ class AccountController extends Controller
 
                             StoreOrderItem::create([
                                 'store_order_id' => $order->id,
-                                'item_id'        => $item->id,
+                                'obat_id'        => $item->id,
                                 'quantity'       => $details['qty'],
                                 'price'          => $unitPrice,
                                 'sub_total'      => $unitPrice * $details['qty'],
@@ -287,9 +289,8 @@ class AccountController extends Controller
 
                             $item->decrement('stock', $details['qty']);
                             
-                            // Batch handling
                             $remaining = $details['qty'];
-                            $batches = ItemSize::where('item_id', $item->id)->where('stock', '>', 0)->orderBy('expiry_date', 'asc')->get();
+                            $batches = BatchObat::where('obat_id', $item->id)->where('stock', '>', 0)->orderBy('expiry_date', 'asc')->get();
                             foreach ($batches as $batch) {
                                 if ($remaining <= 0) break;
                                 $red = min($batch->stock, $remaining);
@@ -300,9 +301,8 @@ class AccountController extends Controller
                     }
                     session()->forget('pending_checkout');
                     session()->forget('cart');
-                    \App\Models\CartItem::where('user_id', $user->id)->delete();
+                    CartItem::where('user_id', $user->id)->delete();
                     
-                    // Clear Store Cache for all pages and this specific item
                     for ($i = 1; $i <= 5; $i++) {
                         Cache::forget('store_catalog_page_' . $i);
                     }
@@ -348,7 +348,6 @@ class AccountController extends Controller
     {
         $user = Auth::user();
         
-        // Check if user already has addresses
         $isFirst = Address::where('user_id', $user->id)->count() === 0;
 
         Address::create([
@@ -368,10 +367,8 @@ class AccountController extends Controller
     {
         $user = Auth::user();
         
-        // Reset all primary flags
         Address::where('user_id', $user->id)->update(['is_primary' => false]);
         
-        // Set new primary
         $address = Address::where('user_id', $user->id)->findOrFail($id);
         $address->update(['is_primary' => true]);
 

@@ -10,7 +10,7 @@
         </div>
 
         @if(auth()->user()->isAdmin())
-            <a href="{{ route('items.create') }}"
+            <a href="{{ route('obat.create') }}"
                 class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 mt-4 md:mt-0 transition-all duration-200">
                 <i class="fas fa-pills mr-2"></i> Tambah Obat Baru
             </a>
@@ -53,22 +53,22 @@
                     </tr>
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-100">
-                    @forelse($items as $item)
+                    @forelse($obatList as $obat)
                         <tr class="hover:bg-primary-50/30 transition-colors item-row">
                             {{-- Nama & Generik --}}
                             <td class="px-6 py-4 item-name">
                                 <div class="flex items-center">
                                     <div class="flex-shrink-0 h-12 w-12 flex items-center justify-center rounded-lg bg-gray-100 border border-gray-200 overflow-hidden">
-                                        @if($item->image_path)
-                                            <img src="{{ asset($item->image_path) }}" alt="{{ $item->name }}" class="h-full w-full object-cover">
+                                        @if($obat->image_path)
+                                            <img src="{{ asset($obat->image_path) }}" alt="{{ $obat->name }}" class="h-full w-full object-cover">
                                         @else
                                             <i class="fas fa-prescription-bottle-alt text-gray-400"></i>
                                         @endif
                                     </div>
                                     <div class="ml-4">
-                                        <div class="text-sm font-bold text-gray-900">{{ $item->name }}</div>
-                                        <div class="text-xs text-gray-500 font-medium italic">{{ $item->generic_name ?? 'Tanpa Generik' }}</div>
-                                        <div class="text-[10px] text-primary-500 mt-0.5 tracking-wider font-mono">{{ $item->code }}</div>
+                                        <div class="text-sm font-bold text-gray-900">{{ $obat->name }}</div>
+                                        <div class="text-xs text-gray-500 font-medium italic">{{ $obat->generic_name ?? 'Tanpa Generik' }}</div>
+                                        <div class="text-[10px] text-primary-500 mt-0.5 tracking-wider font-mono">{{ $obat->code }}</div>
                                     </div>
                                 </div>
                             </td>
@@ -76,16 +76,16 @@
                             {{-- Produsen --}}
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <span class="px-2.5 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200">
-                                    {{ $item->manufacturer ?? 'N/A' }}
+                                    {{ $obat->manufacturer ?? 'N/A' }}
                                 </span>
                             </td>
 
                             {{-- Deskripsi Medis --}}
                             <td class="px-6 py-4">
-                                @if($item->description)
-                                    <div class="text-xs text-gray-600 max-w-[200px] truncate" title="{{ $item->description }}">
+                                @if($obat->description)
+                                    <div class="text-xs text-gray-600 max-w-[200px] truncate" title="{{ $obat->description }}">
                                         <i class="fas fa-info-circle text-primary-500 mr-1"></i>
-                                        {{ $item->description }}
+                                        {{ $obat->description }}
                                     </div>
                                 @else
                                     <span class="text-[10px] bg-amber-50 text-amber-600 border border-amber-200 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
@@ -96,9 +96,9 @@
 
                             {{-- Batch & Kadaluwarsa --}}
                             <td class="px-6 py-4">
-                                @if($item->sizes->isNotEmpty())
+                                @if($obat->batches->isNotEmpty())
                                     <div class="space-y-1.5">
-                                        @foreach($item->sizes as $batch)
+                                        @foreach($obat->batches as $batch)
                                             @php
                                                 $isExpired = \Illuminate\Support\Carbon::parse($batch->expiry_date)->isPast();
                                                 $isSoon = \Illuminate\Support\Carbon::parse($batch->expiry_date)->diffInDays(now()) <= 30;
@@ -122,10 +122,10 @@
                             {{-- Total Stok --}}
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="flex flex-col">
-                                    <span class="text-sm font-bold {{ $item->stock <= 10 ? 'text-red-600' : 'text-gray-900' }}">
-                                        {{ $item->stock }} <span class="text-[10px] font-normal uppercase">{{ $item->unit->symbol }}</span>
+                                    <span class="text-sm font-bold {{ $obat->stock <= 10 ? 'text-red-600' : 'text-gray-900' }}">
+                                        {{ $obat->stock }} <span class="text-[10px] font-normal uppercase">{{ $obat->satuan->symbol }}</span>
                                     </span>
-                                    @if($item->stock <= 10)
+                                    @if($obat->stock <= 10)
                                         <span class="text-[10px] text-red-500 font-bold uppercase tracking-tighter">Stok Kritis</span>
                                     @endif
                                 </div>
@@ -133,17 +133,17 @@
 
                             {{-- Kategori --}}
                             <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-xs font-medium text-gray-600">{{ $item->category->name }}</div>
+                                <div class="text-xs font-medium text-gray-600">{{ $obat->kategori->name }}</div>
                             </td>
 
                             @if(auth()->user()->isAdmin())
                                 <td class="px-6 py-4 whitespace-nowrap text-right">
                                     <div class="flex justify-center space-x-2">
-                                        <a href="{{ route('items.edit', $item->id) }}"
+                                        <a href="{{ route('obat.edit', $obat->id) }}"
                                             class="p-2 text-primary-600 hover:bg-primary-100 rounded-lg transition-colors border border-primary-200" title="Edit">
                                             <i class="fas fa-edit"></i>
                                         </a>
-                                        <form action="{{ route('items.destroy', $item->id) }}" method="POST" class="inline">
+                                        <form action="{{ route('obat.destroy', $obat->id) }}" method="POST" class="inline">
                                             @csrf
                                             @method('DELETE')
                                             <button type="button"
@@ -157,7 +157,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ auth()->user()->isAdmin() ? 6 : 5 }}" class="px-6 py-10 text-center text-gray-500 italic">
+                            <td colspan="{{ auth()->user()->isAdmin() ? 7 : 6 }}" class="px-6 py-10 text-center text-gray-500 italic">
                                 <i class="fas fa-box-open text-3xl mb-3 block text-gray-200"></i>
                                 Data obat tidak tersedia
                             </td>
@@ -167,9 +167,9 @@
             </table>
         </div>
 
-        @if(method_exists($items, 'links'))
+        @if(method_exists($obatList, 'links'))
             <div class="px-6 py-4 border-t border-gray-100 bg-gray-50/50">
-                {{ $items->links() }}
+                {{ $obatList->links() }}
             </div>
         @endif
     </div>

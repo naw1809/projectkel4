@@ -1,21 +1,22 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Models\User;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\UserController;
-use App\Http\Controllers\ItemController;
-use App\Http\Controllers\CategoryController;
-use App\Http\Controllers\UnitController;
+use App\Http\Controllers\ObatController;
+use App\Http\Controllers\KategoriController;
+use App\Http\Controllers\SatuanController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TransactionController;
-use App\Http\Controllers\ItemRequestController;
+use App\Http\Controllers\PermintaanObatController;
 use App\Http\Controllers\PharmacareAdminController;
 
 /*
 |--------------------------------------------------------------------------
 | Backoffice & Admin Routes
 |--------------------------------------------------------------------------
-*/
+|*/
 
 Route::middleware(['auth', 'backoffice'])->group(function () {
     // Dashboard
@@ -30,14 +31,14 @@ Route::middleware(['auth', 'backoffice'])->group(function () {
         // User Management
         Route::resource('users', UserController::class)->except(['show']);
 
-        // Categories
-        Route::resource('categories', CategoryController::class)->except(['show']);
+        // Kategori
+        Route::resource('kategori', KategoriController::class)->except(['show']);
 
-        // Units
-        Route::resource('units', UnitController::class)->except(['show']);
+        // Satuan
+        Route::resource('satuan', SatuanController::class)->except(['show']);
 
-        // Items Management (Admin Only)
-        Route::resource('items', ItemController::class)->except(['index', 'show']);
+        // Obat Management (Admin Only)
+        Route::resource('obat', ObatController::class)->except(['index', 'show']);
 
         // Reports
         Route::prefix('reports')->group(function () {
@@ -62,12 +63,12 @@ Route::middleware(['auth', 'backoffice'])->group(function () {
         Route::post('/pharmacare/paylater/{userId}', [PharmacareAdminController::class, 'updatePaylater'])->name('admin.pharmacare.paylater');
     });
 
-    // Items (Accessible by Staff & Admin)
-    Route::get('/items', [ItemController::class, 'index'])->name('items.index');
-    Route::get('/items/{item}', [ItemController::class, 'show'])->name('items.show');
+    // Obat (Accessible by Staff & Admin)
+    Route::get('/obat', [ObatController::class, 'index'])->name('obat.index');
+    Route::get('/obat/{obat}', [ObatController::class, 'show'])->name('obat.show');
 
-    // Item Requests
-    Route::resource('item-requests', ItemRequestController::class)->except(['edit', 'update', 'destroy']);
-    Route::post('/item-requests/{item_request}/approve', [ItemRequestController::class, 'approve'])->name('item-requests.approve');
-    Route::post('/item-requests/{item_request}/reject', [ItemRequestController::class, 'reject'])->name('item-requests.reject');
+    // Permintaan Obat
+    Route::resource('permintaan-obat', PermintaanObatController::class)->except(['edit', 'update', 'destroy']);
+    Route::post('/permintaan-obat/{permintaan}/approve', [PermintaanObatController::class, 'approve'])->name('permintaan-obat.approve');
+    Route::post('/permintaan-obat/{permintaan}/reject', [PermintaanObatController::class, 'reject'])->name('permintaan-obat.reject');
 });

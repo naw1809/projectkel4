@@ -9,7 +9,7 @@
             <p class="text-sm text-gray-500 mt-1">Perbarui informasi obat, nomor batch, atau stok persediaan.</p>
         </div>
         <div>
-            <a href="{{ route('items.index') }}"
+            <a href="{{ route('obat.index') }}"
                 class="inline-flex items-center px-4 py-2 border border-gray-300 rounded-lg shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all">
                 <i class="fas fa-arrow-left mr-2"></i> Kembali
             </a>
@@ -20,14 +20,14 @@
 @section('content')
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div class="p-8">
-            <form action="{{ route('items.update', $item->id) }}" method="POST">
+            <form action="{{ route('obat.update', $obat->id) }}" method="POST">
                 @csrf
                 @method('PUT')
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
                     {{-- Kode Obat --}}
                     <div>
                         <label for="code" class="block text-sm font-semibold text-gray-700 mb-2">Kode Obat (SKU)</label>
-                        <input type="text" name="code" id="code" required value="{{ old('code', $item->code) }}"
+                        <input type="text" name="code" id="code" required value="{{ old('code', $obat->code) }}"
                             class="block w-full px-4 py-3 rounded-lg border-gray-300 shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm border transition-all">
                         @error('code')
                             <p class="mt-1.5 text-xs text-red-600 font-medium">{{ $message }}</p>
@@ -36,17 +36,17 @@
 
                     {{-- Kategori --}}
                     <div>
-                        <label for="category_id" class="block text-sm font-semibold text-gray-700 mb-2">Kategori</label>
-                        <select name="category_id" id="category_id" required
+                        <label for="kategori_id" class="block text-sm font-semibold text-gray-700 mb-2">Kategori</label>
+                        <select name="kategori_id" id="kategori_id" required
                             class="block w-full px-4 py-3 rounded-lg border-gray-300 shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm border bg-white transition-all">
                             <option value="">Pilih Kategori</option>
-                            @foreach ($categories as $category)
-                                <option value="{{ $category->id }}" {{ old('category_id', $item->category_id) == $category->id ? 'selected' : '' }}>
-                                    {{ $category->name }}
+                            @foreach ($kategoriList as $kategori)
+                                <option value="{{ $kategori->id }}" {{ old('kategori_id', $obat->kategori_id) == $kategori->id ? 'selected' : '' }}>
+                                    {{ $kategori->name }}
                                 </option>
                             @endforeach
                         </select>
-                        @error('category_id')
+                        @error('kategori_id')
                             <p class="mt-1.5 text-xs text-red-600 font-medium">{{ $message }}</p>
                         @enderror
                     </div>
@@ -54,7 +54,7 @@
                     {{-- Nama Obat --}}
                     <div>
                         <label for="name" class="block text-sm font-semibold text-gray-700 mb-2">Nama Produk / Dagang</label>
-                        <input type="text" name="name" id="name" required value="{{ old('name', $item->name) }}"
+                        <input type="text" name="name" id="name" required value="{{ old('name', $obat->name) }}"
                             class="block w-full px-4 py-3 rounded-lg border-gray-300 shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm border transition-all">
                         @error('name')
                             <p class="mt-1.5 text-xs text-red-600 font-medium">{{ $message }}</p>
@@ -64,7 +64,7 @@
                     {{-- Nama Generik --}}
                     <div>
                         <label for="generic_name" class="block text-sm font-semibold text-gray-700 mb-2">Nama Generik (Kandungan)</label>
-                        <input type="text" name="generic_name" id="generic_name" value="{{ old('generic_name', $item->generic_name) }}"
+                        <input type="text" name="generic_name" id="generic_name" value="{{ old('generic_name', $obat->generic_name) }}"
                             class="block w-full px-4 py-3 rounded-lg border-gray-300 shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm border transition-all">
                         @error('generic_name')
                             <p class="mt-1.5 text-xs text-red-600 font-medium">{{ $message }}</p>
@@ -74,7 +74,7 @@
                     {{-- Produsen --}}
                     <div class="md:col-span-2">
                         <label for="manufacturer" class="block text-sm font-semibold text-gray-700 mb-2">Produsen / Manufaktur</label>
-                        <input type="text" name="manufacturer" id="manufacturer" value="{{ old('manufacturer', $item->manufacturer) }}"
+                        <input type="text" name="manufacturer" id="manufacturer" value="{{ old('manufacturer', $obat->manufacturer) }}"
                             class="block w-full px-4 py-3 rounded-lg border-gray-300 shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm border transition-all">
                         @error('manufacturer')
                             <p class="mt-1.5 text-xs text-red-600 font-medium">{{ $message }}</p>
@@ -92,7 +92,7 @@
                             </div>
                             <div class="bg-white px-4 py-2 rounded-lg border border-primary-200 shadow-sm text-right">
                                 <span class="block text-[10px] uppercase font-bold text-gray-400 leading-none mb-1">Total Stok</span>
-                                <span class="text-2xl font-black text-primary-600 leading-none" id="displayTotalStock">{{ $item->stock }}</span>
+                                <span class="text-2xl font-black text-primary-600 leading-none" id="displayTotalStock">{{ $obat->stock }}</span>
                             </div>
                         </div>
 
@@ -120,17 +120,17 @@
 
                     {{-- Satuan & Harga --}}
                     <div>
-                        <label for="unit_id" class="block text-sm font-semibold text-gray-700 mb-2">Satuan</label>
-                        <select name="unit_id" id="unit_id" required
+                        <label for="satuan_id" class="block text-sm font-semibold text-gray-700 mb-2">Satuan</label>
+                        <select name="satuan_id" id="satuan_id" required
                             class="block w-full px-4 py-3 rounded-lg border-gray-300 shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm border bg-white transition-all">
                             <option value="">Pilih Satuan</option>
-                            @foreach ($units as $unit)
-                                <option value="{{ $unit->id }}" {{ old('unit_id', $item->unit_id) == $unit->id ? 'selected' : '' }}>
-                                    {{ $unit->name }} ({{ $unit->symbol }})
+                            @foreach ($satuanList as $satuan)
+                                <option value="{{ $satuan->id }}" {{ old('satuan_id', $obat->satuan_id) == $satuan->id ? 'selected' : '' }}>
+                                    {{ $satuan->name }} ({{ $satuan->symbol }})
                                 </option>
                             @endforeach
                         </select>
-                        @error('unit_id')
+                        @error('satuan_id')
                             <p class="mt-1.5 text-xs text-red-600 font-medium">{{ $message }}</p>
                         @enderror
                     </div>
@@ -141,7 +141,7 @@
                             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                 <span class="text-gray-500 sm:text-sm font-bold">Rp</span>
                             </div>
-                            <input type="number" name="price" id="price" required value="{{ old('price', $item->price) }}"
+                            <input type="number" name="price" id="price" required value="{{ old('price', $obat->price) }}"
                                 min="0" step="1"
                                 class="block w-full pl-10 pr-4 py-3 rounded-lg border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm border transition-all">
                         </div>
@@ -154,7 +154,7 @@
                     <div class="md:col-span-2">
                         <label for="description" class="block text-sm font-semibold text-gray-700 mb-2">Deskripsi / Catatan Medik</label>
                         <textarea name="description" id="description" rows="3"
-                            class="block w-full px-4 py-3 rounded-lg border-gray-300 shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm border transition-all">{{ old('description', $item->description) }}</textarea>
+                            class="block w-full px-4 py-3 rounded-lg border-gray-300 shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm border transition-all">{{ old('description', $obat->description) }}</textarea>
                         @error('description')
                             <p class="mt-1.5 text-xs text-red-600 font-medium">{{ $message }}</p>
                         @enderror
@@ -221,7 +221,7 @@
                     addBatchRow('{{ $batch }}', '{{ old('expiry_dates')[$i] ?? '' }}', '{{ old('stocks')[$i] ?? 0 }}');
                 @endforeach
             @else
-                const existingBatches = @json($item->sizes->toArray());
+                const existingBatches = @json($obat->batches->toArray());
                 if (existingBatches && existingBatches.length > 0) {
                     existingBatches.forEach(batch => {
                         addBatchRow(batch.batch_number, batch.expiry_date, batch.stock);
