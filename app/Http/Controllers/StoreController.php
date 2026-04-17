@@ -90,7 +90,8 @@ class StoreController extends Controller
 
         $items = Obat::where('name', 'LIKE', "%{$query}%")
             ->orWhere('code', 'LIKE', "%{$query}%")
-            ->select('id', 'name', 'price', 'image_path', 'code')
+            ->select('id', 'name', 'price', 'image_path', 'code', 'requires_prescription')
+
             ->limit(10)
             ->get();
 
